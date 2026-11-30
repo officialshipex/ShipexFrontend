@@ -256,6 +256,12 @@ const MobileOrderCard = ({
                             <span>Booked On :</span>
                             <span>{dayjs(order.shipmentCreatedAt).format("DD MMM YYYY")}</span>
                         </div>
+                        {order.status === "Ready To Ship" && order.pickupDate && (
+                            <div className="flex items-start gap-1" title="Estimated pickup date">
+                                <span>Est. Pickup :</span>
+                                <span>{new Date(order.pickupDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })}</span>
+                            </div>
+                        )}
                         {order.status === "Delivered" ? (
                             <div className="flex items-start gap-1">
                                 <span>Delivered On :</span>

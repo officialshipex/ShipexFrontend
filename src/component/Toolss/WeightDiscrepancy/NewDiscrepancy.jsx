@@ -17,6 +17,7 @@ import * as XLSX from "xlsx";
 import ThreeDotLoader from "../../../Loader"
 import Cookies from "js-cookie";
 import { Notification } from "../../../Notification";
+import { disputeTimeLeft } from "../../../Common/weightDispute";
 import PaginationFooter from "../../../Common/PaginationFooter";
 import DateFilter from "../../../filter/DateFilter";
 import DiscrepancyFilterPanel from "../../../Common/DiscrepancyFilterPanel";
@@ -118,8 +119,15 @@ const NewDiscrepancy = ({ refresh, setRefresh }) => {
     const REACT_APP_BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
     const navigate = useNavigate();
-    const handleOpenPopup = (awb) => {
-        setDisputeAwbNumber(awb);  // Store AWB number
+    // a dispute can only be raised within its 48 hours (Common/weightDispute.js); the backend checks it too
+    const [disputeOrder, setDisputeOrder] = useState(null);
+    const handleOpenPopup = (awb, order) => {
+        if (order && !disputeTimeLeft(order).open) {
+            Notification("The time to raise a dispute is over (48 hours); the charge is accepted automatically.", "error");
+            return;
+        }
+        setDisputeAwbNumber(awb);
+        setDisputeOrder(order || null);
         setIsOpen(true);
     };
 
@@ -434,7 +442,7 @@ const NewDiscrepancy = ({ refresh, setRefresh }) => {
                                             </button>
                                         </li>
                                         <li className="px-3 py-2 text-gray-500 hover:bg-brand-secondary/16 cursor-pointer">
-                                            <button onClick={(e) => { handleOpenPopup(order.awbNumber); e.stopPropagation(); setDropdownOpen(null) }}>
+                                            <button onClick={(e) => { handleOpenPopup(order.awbNumber, order); e.stopPropagation(); setDropdownOpen(null) }}>
                                                 Raise Discrepancy
                                             </button>
                                         </li>
@@ -525,7 +533,7 @@ const NewDiscrepancy = ({ refresh, setRefresh }) => {
                                                 <li
                                                     className="px-3 py-2 hover:bg-brand-secondary/8 cursor-pointer border-t"
                                                     onClick={() => {
-                                                        handleOpenPopup(order.awbNumber);
+                                                        handleOpenPopup(order.awbNumber, order);
                                                         setDropdownOpen(null);
                                                     }}
                                                 >
@@ -557,7 +565,7 @@ const NewDiscrepancy = ({ refresh, setRefresh }) => {
                     setRefresh={setRefresh}
                 />
                 {isOpen && <UploadImageModal setRefresh1={setRefresh1}
-                    setRefresh={setRefresh} awbNumber={disputeAwbNumber} onClose={() => setIsOpen(false)} />}
+                    setRefresh={setRefresh} awbNumber={disputeAwbNumber} discrepancy={disputeOrder} onClose={() => setIsOpen(false)} />}
 
                 {declienedPopup && <DeclinedReasonPopup isOpen={declienedPopup} onClose={() => setDeclienedPopup(false)} awbNumber={declineAwbNumber} declinedReason={reason} />}
 

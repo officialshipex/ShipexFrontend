@@ -211,8 +211,8 @@ const DisputeRaisedDiscrepancy = ({ refresh, setRefresh, canAction }) => {
     navigate(`/dashboard/order/tracking/${awb}`);
   };
 
-  const handleOpenModal = (text, imageUrl) => {
-    setSelectedData({ text, imageUrl });
+  const handleOpenModal = (text, imageUrl, images) => {
+    setSelectedData({ text, imageUrl, images });
     setIsModalOpen1(true);
   };
 
@@ -339,7 +339,7 @@ const DisputeRaisedDiscrepancy = ({ refresh, setRefresh, canAction }) => {
           renderDetails={(order, index) => (
             <div className="flex justify-center w-full">
               <button
-                onClick={() => handleOpenModal(order.text, order.imageUrl)}
+                onClick={() => handleOpenModal(order.text, order.imageUrl, order.disputeImages)}
                 className="text-brand-primary font-[600] text-[12px] underline hover:bg-opacity-90 transition"
               >
                 Details
@@ -423,7 +423,7 @@ const DisputeRaisedDiscrepancy = ({ refresh, setRefresh, canAction }) => {
             renderBottomActions={(order, index) => (
               <div className="px-3 py-2 bg-gray-50 flex justify-between items-center border-t">
                 <button
-                  onClick={() => handleOpenModal(order.text, order.imageUrl)}
+                  onClick={() => handleOpenModal(order.text, order.imageUrl, order.disputeImages)}
                   className="bg-brand-primary text-white px-3 py-1 rounded-md text-[10px]"
                 >
                   Details

@@ -4,6 +4,7 @@ import { FiCopy, FiCheck } from "react-icons/fi";
 import { getCarrierLogo } from "../../../Common/getCarrierLogo";
 import ThreeDotLoader from "../../../Loader";
 import NoDataFound from "../../../Common/NoDataFound";
+import { disputeTimeLeft } from "../../../Common/weightDispute";
 
 const SharedWeightDiscrepancyCard = ({
     orders,
@@ -29,10 +30,7 @@ const SharedWeightDiscrepancyCard = ({
                 </div>
             ) : (
                 orders.map((order, index) => {
-                    const discrepancyDate = new Date(order.createdAt);
-                    const today = new Date();
-                    const daysPassed = Math.floor((today - discrepancyDate) / (1000 * 60 * 60 * 24));
-                    const remainingDays = Math.max(7 - daysPassed, 0);
+                    const disputeWindow = disputeTimeLeft(order); // 48 h from upload (Common/weightDispute.js)
 
                     return (
                         <div key={index} className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden text-[10px]">
@@ -107,8 +105,8 @@ const SharedWeightDiscrepancyCard = ({
                                     Upload On : {dayjs(order.createdAt).format("DD MMM YYYY")}
                                 </span>
                                 {["new", "pending"].includes((order.status || "").toLowerCase()) && (
-                                    <span className={`px-2 py-0.5 rounded-full text-white text-[10px] ${remainingDays > 0 ? "bg-red-500" : "bg-orange-500"}`}>
-                                        {remainingDays > 0 ? `${remainingDays} Days Left` : "Auto Accept Soon"}
+                                    <span className={`px-2 py-0.5 rounded-full text-white text-[10px] ${disputeWindow.open ? "bg-red-500" : "bg-orange-500"}`}>
+                                        {disputeWindow.open ? disputeWindow.label : "Auto Accept Soon"}
                                     </span>
                                 )}
                             </div>

@@ -3,7 +3,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
-import { ChevronDown, Wallet, Banknote, Minus, Send, Filter, X, Download, Search, Upload, Clock, CheckCircle, FileSpreadsheet, XCircle } from "lucide-react";
+import { ChevronDown, Wallet, Banknote, Minus, Send, Filter, X, Download, Search, Upload, Clock, CheckCircle, FileSpreadsheet, XCircle, CalendarOff } from "lucide-react";
 import dayjs from "dayjs";
 import ThreeDotLoader from "../../Loader";
 import Cookies from "js-cookie";
@@ -17,6 +17,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import RemittanceDetails from "./SellerRemittanceDatas";
 import { Notification } from "../../Notification";
 import TranseferCODModal from "./TransferCODModal";
+import BankHolidaysModal from "./BankHolidaysModal";
 import CodUploadPoopup from "./CodUploadPoopup";
 import { CodAdjustmentBadge, CodRecoveryBanner, CodReversalsModal } from "./CodAdjustments";
 
@@ -70,6 +71,7 @@ const CODRemittanceOrder = ({ isSidebarAdmin }) => {
   });
   const [showUpload, setShowUpload] = useState(false);
   const [showTransferCODModal, setShowTransferCODModal] = useState(false);
+  const [showBankHolidays, setShowBankHolidays] = useState(false); // admin: days with no COD remittance
   const [transferCODUserId, setTransferCODUserId] = useState(null);
   const [bankExportLoading, setBankExportLoading] = useState(false);
   const [showBankResponseUpload, setShowBankResponseUpload] = useState(false);
@@ -489,6 +491,9 @@ Only do this if the bank file was NOT sent to the bank. They can then be paid ag
                 <div className="px-4 py-2 hover:bg-brand-secondary/8 cursor-pointer font-bold text-gray-700 flex items-center gap-2 border-b border-gray-50 transition-colors" onClick={() => { handleCancelBankExport(); setBulkActionOpen(false); }}>
                   <XCircle className="w-4 h-4 text-red-500" /> Cancel Bank Export
                 </div>
+                <div className="px-4 py-2 hover:bg-brand-secondary/8 cursor-pointer font-bold text-gray-700 flex items-center gap-2 border-b border-gray-50 transition-colors" onClick={() => { setShowBankHolidays(true); setBulkActionOpen(false); }}>
+                  <CalendarOff className="w-4 h-4 text-amber-500" /> Bank Holidays
+                </div>
                 <div className="px-4 py-2 hover:bg-brand-secondary/8 cursor-pointer font-bold text-gray-700 flex items-center gap-2 transition-colors" onClick={() => { handleTransferCOD(); setBulkActionOpen(false); }}>
                   <Send className="w-4 h-4 text-brand-primary" /> Transfer COD
                 </div>
@@ -850,6 +855,7 @@ Only do this if the bank file was NOT sent to the bank. They can then be paid ag
         </div>
       )}
 
+      {showBankHolidays && <BankHolidaysModal onClose={() => setShowBankHolidays(false)} />}
       {showTransferCODModal && (
         <TranseferCODModal
           id={transferCODUserId}

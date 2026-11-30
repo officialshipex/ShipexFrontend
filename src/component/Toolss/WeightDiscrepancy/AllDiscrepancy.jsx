@@ -11,6 +11,7 @@ import { saveAs } from "file-saver";
 import ThreeDotLoader from "../../../Loader";
 import Cookies from "js-cookie";
 import { Notification } from "../../../Notification";
+import { disputeTimeLeft } from "../../../Common/weightDispute";
 import PaginationFooter from "../../../Common/PaginationFooter";
 import SharedWeightDiscrepancyTable from "./SharedWeightDiscrepancyTable";
 import SharedWeightDiscrepancyCard from "./SharedWeightDiscrepancyCard";
@@ -219,8 +220,15 @@ const AllDiscrepancy = () => {
     }
   };
 
-  const handleOpenPopup = (awb) => {
+  // a dispute can only be raised within its 48 hours (Common/weightDispute.js); the backend checks it too
+  const [disputeOrder, setDisputeOrder] = useState(null);
+  const handleOpenPopup = (awb, order) => {
+    if (order && !disputeTimeLeft(order).open) {
+        Notification("The time to raise a dispute is over (48 hours); the charge is accepted automatically.", "error");
+        return;
+    }
     setDisputeAwbNumber(awb);
+    setDisputeOrder(order || null);
     setIsOpen(true);
   };
 
@@ -355,7 +363,7 @@ const AllDiscrepancy = () => {
                         </button>
                       </li>
                       <li className="px-3 py-2 text-gray-500 hover:bg-brand-secondary/16 cursor-pointer">
-                        <button onClick={(e) => { handleOpenPopup(order.awbNumber); e.stopPropagation(); setDropdownOpen(null); }}>
+                        <button onClick={(e) => { handleOpenPopup(order.awbNumber, order); e.stopPropagation(); setDropdownOpen(null); }}>
                           Raise Discrepancy
                         </button>
                       </li>
@@ -434,7 +442,7 @@ const AllDiscrepancy = () => {
                           </li>
                           <li
                             className="px-3 py-2 hover:bg-brand-secondary/8 cursor-pointer border-t w-full text-left"
-                            onClick={() => { handleOpenPopup(order.awbNumber); setDropdownOpen(null); }}
+                            onClick={() => { handleOpenPopup(order.awbNumber, order); setDropdownOpen(null); }}
                           >
                             Raise Discrepancy
                           </li>
@@ -483,6 +491,7 @@ const AllDiscrepancy = () => {
             isOpen={isOpen}
             setIsOpen={setIsOpen}
             disputeAwbNumber={disputeAwbNumber}
+            discrepancy={disputeOrder}
           />
         )}
       </div>

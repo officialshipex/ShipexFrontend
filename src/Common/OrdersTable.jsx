@@ -472,6 +472,13 @@ const OrdersTable = ({
                                             ? `${dayjs(order.shipmentCreatedAt).format("DD MMM YYYY")}`
                                             : "-"}
                                     </p>
+                                    {/* estimated pickup day given at booking (stored as that IST day at 00:00 UTC) */}
+                                    {order.status === "Ready To Ship" && order.pickupDate && (
+                                        <p className="text-gray-500 text-[10px]" title="Estimated pickup date">
+                                            Est. Pickup :{" "}
+                                            {new Date(order.pickupDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })}
+                                        </p>
+                                    )}
 
                                     {order.status === "Delivered" ? (
                                         <p className="text-gray-500 text-[10px]" title={order.tracking && order.tracking.length > 0 ? formatTrackingDate(order.tracking[order.tracking.length - 1].StatusDateTime, true) : ""}>

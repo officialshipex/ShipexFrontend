@@ -4,6 +4,7 @@ import { FiCopy, FiCheck } from "react-icons/fi";
 import { getCarrierLogo } from "../../../Common/getCarrierLogo";
 import ThreeDotLoader from "../../../Loader";
 import NoDataFound from "../../../Common/NoDataFound";
+import { disputeTimeLeft } from "../../../Common/weightDispute";
 
 const SharedWeightDiscrepancyTable = ({
     orders,
@@ -71,10 +72,7 @@ const SharedWeightDiscrepancyTable = ({
                             </tr>
                         ) : (
                             orders.map((order, index) => {
-                                const discrepancyDate = new Date(order.createdAt);
-                                const today = new Date();
-                                const daysPassed = Math.floor((today - discrepancyDate) / (1000 * 60 * 60 * 24));
-                                const remainingDays = Math.max(7 - daysPassed, 0);
+                                const disputeWindow = disputeTimeLeft(order); // 48 h from upload (Common/weightDispute.js)
 
                                 return (
                                     <tr key={index} className="text-[12px] border-b text-gray-500 hover:bg-gray-50 transition-all">
@@ -82,7 +80,7 @@ const SharedWeightDiscrepancyTable = ({
                                         <td className="py-2 px-3 relative align-middle">
                                             {["new", "pending"].includes((order.status || "").toLowerCase()) && (
                                                 <div className="absolute -top-2 left-2 bg-red-500 z-[40] text-white text-[10px] px-2 py-0.5 w-auto rounded-lg whitespace-nowrap">
-                                                    {remainingDays > 0 ? `${remainingDays} days left` : "Auto Accepting Soon"}
+                                                    {disputeWindow.open ? disputeWindow.label : "Auto Accepting Soon"}
                                                 </div>
                                             )}
                                             <div className="flex justify-center items-center">

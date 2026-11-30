@@ -46,8 +46,8 @@ const DisputeRaisedDiscrepancy = () => {
     const REACT_APP_BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
     const navigate = useNavigate();
 
-    const handleOpenModal = (text, imageUrl) => {
-        setSelectedData({ text, imageUrl });
+    const handleOpenModal = (text, imageUrl, images) => {
+        setSelectedData({ text, imageUrl, images });
         setIsModalOpen1(true);
     };
 
@@ -304,7 +304,7 @@ const DisputeRaisedDiscrepancy = () => {
                     renderActions={(order) => (
                         <span
                             className="text-brand-primary hover:underline cursor-pointer font-[600] text-[12px]"
-                            onClick={() => handleOpenModal(order.text, order.imageUrl)}
+                            onClick={() => handleOpenModal(order.text, order.imageUrl, order.disputeImages)}
                         >
                             View Details
                         </span>
@@ -361,7 +361,7 @@ const DisputeRaisedDiscrepancy = () => {
                             renderActions={(order) => (
                                 <span
                                     className="text-brand-primary cursor-pointer hover:underline font-[600] text-[10px] whitespace-nowrap"
-                                    onClick={() => handleOpenModal(order.text, order.imageUrl)}
+                                    onClick={() => handleOpenModal(order.text, order.imageUrl, order.disputeImages)}
                                 >
                                     View Details
                                 </span>

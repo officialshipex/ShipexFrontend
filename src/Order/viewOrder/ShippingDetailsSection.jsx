@@ -52,10 +52,12 @@ const ShippingDetailsSection = ({ order }) => {
                 </div>
 
                 <div>
-                    <span className="font-[600] text-gray-700">Pickup Date:</span>
+                    <span className="font-[600] text-gray-700">Estimated Pickup Date:</span>
+                    {/* the pickup day given at booking (it used to show the invoice date here). Stored as that IST
+                        day at 00:00 UTC, so formatted in UTC = the right day everywhere. */}
                     <p className="text-gray-500">
-                        {order.invoiceDate
-                            ? dayjs(order.invoiceDate).format("DD MMM YYYY")
+                        {order.pickupDate
+                            ? new Date(order.pickupDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
                             : "-"}
                     </p>
                 </div>
