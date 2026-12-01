@@ -382,6 +382,11 @@ const CarrierSelection = () => {
                               year: "numeric",
                             })
                             : "—"}
+                          {item?.odaExtraDays > 0 && (
+                            <div className="text-[10.5px] font-semibold text-amber-700" title="The pickup or delivery pincode is outside the courier's regular delivery area (ODA), so delivery takes this many extra days.">
+                              +{item.odaExtraDays} day{item.odaExtraDays > 1 ? "s" : ""} (ODA)
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -467,6 +472,11 @@ const CarrierSelection = () => {
                               year: "numeric",
                             })
                             : "—"}
+                          {item?.odaExtraDays > 0 && (
+                            <div className="text-[10.5px] font-semibold text-amber-700" title="The pickup or delivery pincode is outside the courier's regular delivery area (ODA), so delivery takes this many extra days.">
+                              +{item.odaExtraDays} day{item.odaExtraDays > 1 ? "s" : ""} (ODA)
+                            </div>
+                          )}
                         </td>
 
                         <td className="text-center font-[600] text-gray-500 text-[12px]">

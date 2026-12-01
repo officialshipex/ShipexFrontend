@@ -98,6 +98,26 @@ export default function AddCase({ isOpen, onClose, refresh }) {
 
   const REACT_APP_BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
+  // Subcategories that need the AWB — same list as the server's (backend services/ticketRules.js AWB_REQUIRED),
+  // which also refuses a second open ticket of the same kind or for the same AWB, pickup / delivery tickets
+  // before they are late, and weight disputes / claims outside their 48-hour windows (its message is shown).
+  const awbRequired = {
+    "Shipment Dispute": ["Issue Over Weight Discrepancy", "Issues with Delivered Shipment", "Status Mismatch Issues", "Delivered Not Received", "Wrong/Damaged/Partial/Empty Package Delivered"],
+    "Pickup & Delivery": ["Delay in Forward Delivery", "Delay in RTO Delivery", "Delay in Pickup", "Shipment Showing as Lost/Damaged in Tracking", "Shipment picked up but status is incorrect"],
+    "Shipment NDR & RTO": ["Issue Over Undelivered Shipment", "Request to Mark Shipment as RTO"],
+    "Technical Support": ["Order/Shipment Cancellation"],
+    Finance: ["Request to Revise shipping charges"],
+    Claims: ["Issues with Lost/Damaged/Wrong delivery etc claim amount"],
+  };
+  const ticketHint = {
+    "Delay in Pickup": "Can be raised once the estimated pickup date has passed and the shipment is still not picked up.",
+    "Delay in Forward Delivery": "Can be raised once the expected delivery date (EDD) has passed.",
+    "Issue Over Weight Discrepancy": "Within 48 hours of the discrepancy, raise the dispute from Weight Discrepancy (with photos) instead.",
+    "Delivered Not Received": "Must be raised within 48 hours of delivery.",
+    "Wrong/Damaged/Partial/Empty Package Delivered": "Must be raised within 48 hours of delivery.",
+    "Issues with Lost/Damaged/Wrong delivery etc claim amount": "Claims must be raised within 48 hours of delivery / the shipment being marked lost or damaged.",
+  };
+  const awbNeeded = (awbRequired[category] || []).includes(subcategory);
   const categories = [
     "Shipment Dispute",
     "Finance",
@@ -222,6 +242,10 @@ export default function AddCase({ isOpen, onClose, refresh }) {
       Notification("Please fill all required fields.","info");
       return;
     }
+    if (awbNeeded && !awbNumbers.some((a) => String(a || "").trim())) {
+      Notification(`Please enter the AWB number for "${subcategory}".`, "info");
+      return;
+    }
     if (!userDetails) {
       Notification("Could not load your account details. Please try again.","error");
       return;
@@ -334,8 +358,11 @@ export default function AddCase({ isOpen, onClose, refresh }) {
         {/* AWB Type */}
         <div>
           <label className="block text-[12px] font-[600] text-gray-700 mb-1">
-            AWB Number Type
+            AWB Number Type {awbNeeded ? <span className="text-red-500">*</span> : <span className="font-normal text-gray-400">(optional)</span>}
           </label>
+          {ticketHint[subcategory] && (
+            <p className="text-[11px] text-gray-500 mb-1">{ticketHint[subcategory]}</p>
+          )}
           <div className="flex gap-4">
   <label className="flex items-center cursor-pointer text-[12px]">
     <input
