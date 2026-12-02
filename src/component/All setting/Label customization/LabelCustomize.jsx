@@ -238,8 +238,11 @@ export default function LabelCustomize() {
       });
       setUploadedLogo(res.data.logoUrl);
       setSettings(prev => ({ ...prev, logoUrl: res.data.logoUrl }));
+      Notification("Logo uploaded — it is resized to fit the label automatically", "success");
     } catch (err) {
       console.error("Logo upload failed", err);
+      // the server says why (not an image, over 5 MB, unreadable file)
+      Notification(err?.response?.data?.message || "Logo upload failed. Please try a PNG or JPG image.", "error");
     }
   };
 
@@ -311,7 +314,7 @@ export default function LabelCustomize() {
               {settings.showLogoOnLabel && (
                 <div className="mt-2 flex">
                   <label className="block font-[400]">Upload Logo:</label>
-                  <input type="file" accept="image/*" onChange={handleLogoUpload} />
+                  <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={handleLogoUpload} />
                 </div>
               )}
               <label className="flex items-center gap-2">
