@@ -165,6 +165,43 @@ export default function ProfileCard() {
       setB2bDownload("");
     }
   };
+  // B2C API documentation page in this company's own name and API address (Shipex-backend API/b2cApiDocs.js) —
+  // it used to open ShipexIndia's docs site for every company. The tab opens on the click (not blocked as a pop-up)
+  // and shows the page once it arrives.
+  const openB2CDocs = async () => {
+    const tab = window.open("", "_blank");
+    try {
+      const res = await axios.get(`${REACT_APP_BACKEND_URL}/b2c-api/docs`, { headers: { Authorization: `Bearer ${Cookies.get("session")}` } });
+      const url = URL.createObjectURL(new Blob([res.data?.data?.html || ""], { type: "text/html" }));
+      if (tab) tab.location.href = url; else window.open(url, "_blank");
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch {
+      if (tab) tab.close();
+      Notification("Could not open the API documentation", "error");
+    }
+  };
+  // B2C API Postman collection in this company's own name and API address (Shipex-backend API/b2cApiDocs.js) —
+  // it used to open ShipexIndia's public Postman page for every company
+  const [b2cPostmanBusy, setB2cPostmanBusy] = useState(false);
+  const downloadB2CPostman = async () => {
+    setB2cPostmanBusy(true);
+    try {
+      const res = await axios.get(`${REACT_APP_BACKEND_URL}/b2c-api/postman`, { headers: { Authorization: `Bearer ${Cookies.get("session")}` } });
+      const { collection, fileName } = res.data?.data || {};
+      const url = URL.createObjectURL(new Blob([JSON.stringify(collection, null, 2)], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName || "B2C-API.postman_collection.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch {
+      Notification("Could not download the Postman collection", "error");
+    } finally {
+      setB2cPostmanBusy(false);
+    }
+  };
   useEffect(() => {
     const fetchAdmin = async () => {
       try {
@@ -862,7 +899,7 @@ export default function ProfileCard() {
                 <div className="flex items-center gap-2 text-[10px] sm:text-[12px] font-[600]">
                   <p>Check latest version of API documentation</p>
                   <button
-                    onClick={() => window.open("https://api-docs.shipexindia.com/", "_blank")}
+                    onClick={openB2CDocs}
                     className="hover:text-green-500 text-brand-primary transition-colors"
                   >
                     <ExternalLink size={16} />
@@ -872,10 +909,11 @@ export default function ProfileCard() {
                 <div className="flex items-center gap-2 text-[10px] sm:text-[12px] font-[600]">
                   <p>Download Postman Collection <span className="text-brand-primary text-[9px]">(Recommended)</span></p>
                   <button
-                    onClick={() => window.open("https://documenter.getpostman.com/view/32361120/2sB3HetiH6", "_blank")}
-                    className="hover:text-green-500 text-brand-primary transition-colors"
+                    onClick={downloadB2CPostman}
+                    disabled={b2cPostmanBusy}
+                    className="hover:text-green-500 text-brand-primary transition-colors disabled:opacity-50"
                   >
-                    <Download size={16} />
+                    {b2cPostmanBusy ? <span className="inline-block w-4 h-4 border-2 border-brand-primary border-t-transparent rounded-full animate-spin" /> : <Download size={16} />}
                   </button>
                 </div>
 

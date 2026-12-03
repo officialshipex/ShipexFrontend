@@ -1238,14 +1238,45 @@ export default function ProfileCard() {
               <div className="p-4 sm:p-4 space-y-2">
                 <div className="flex items-center gap-2 text-[10px] sm:text-[12px] font-[600]">
                   <p>Check latest version of API documentation</p>
-                  <button onClick={() => window.open("https://api-docs.shipexindia.com/", "_blank")} className="hover:text-green-500 text-brand-primary transition-colors">
+                  <button
+                    // this company's own B2C API documentation (Shipex-backend API/b2cApiDocs.js), not ShipexIndia's site
+                    onClick={async () => {
+                      const tab = window.open("", "_blank");
+                      try {
+                        const res = await axios.get(`${process.env.REACT_APP_BACKEND_URL}/b2c-api/docs`, { headers: { Authorization: `Bearer ${Cookies.get("session")}` } });
+                        const url = URL.createObjectURL(new Blob([res.data?.data?.html || ""], { type: "text/html" }));
+                        if (tab) tab.location.href = url; else window.open(url, "_blank");
+                        setTimeout(() => URL.revokeObjectURL(url), 60000);
+                      } catch {
+                        if (tab) tab.close();
+                        Notification("Could not open the API documentation", "error");
+                      }
+                    }}
+                    className="hover:text-green-500 text-brand-primary transition-colors"
+                  >
                     <ExternalLink size={16} />
                   </button>
                 </div>
                 <div className="flex items-center gap-2 text-[10px] sm:text-[12px] font-[600]">
                   <p>Download Postman Collection <span className="text-brand-primary text-[9px]">(Recommended)</span></p>
                   <button
-                    onClick={() => window.open("https://documenter.getpostman.com/view/32361120/2sB3HetiH6", "_blank")}
+                    // this company's own B2C collection (Shipex-backend API/b2cApiDocs.js), not ShipexIndia's public page
+                    onClick={async () => {
+                      try {
+                        const res = await axios.get(`${process.env.REACT_APP_BACKEND_URL}/b2c-api/postman`, { headers: { Authorization: `Bearer ${Cookies.get("session")}` } });
+                        const { collection, fileName } = res.data?.data || {};
+                        const url = URL.createObjectURL(new Blob([JSON.stringify(collection, null, 2)], { type: "application/json" }));
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = fileName || "B2C-API.postman_collection.json";
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        setTimeout(() => URL.revokeObjectURL(url), 60000);
+                      } catch {
+                        Notification("Could not download the Postman collection", "error");
+                      }
+                    }}
                     className="hover:text-green-500 text-brand-primary transition-colors"
                   >
                     <Download size={16} />
