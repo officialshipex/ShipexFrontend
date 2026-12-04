@@ -27,19 +27,49 @@ export const uploadDraftDocument = async (field, file) => {
 
 export const removeDraftDocument = (field) => axios.post(`${DRAFT_URL}/document/${field}/remove`, {}, { headers: headers() });
 
-// Saves `payload` shortly after it stops changing, and on leaving the form. Off until `enabled` (the draft has loaded).
+// Saves `payload` shortly after it stops changing, and whenever the seller leaves (another page, Back, refresh, closing
+// the tab, switching app). Off until `enabled` (the draft has loaded, so an empty form never overwrites it).
+// Leaving uses fetch keepalive, so the browser finishes the save after the page is gone; a save that fails on the
+// network / server is retried every few seconds; a refusal (4xx: KYC submitted / under review) stops.
+// Server only, never the browser's storage: the form holds Aadhaar, PAN and bank numbers.
 export function useDraftAutosave(payload, enabled) {
   const json = JSON.stringify(payload);
   const unsaved = useRef(null);
   const lastSaved = useRef(null);
+  const retryTimer = useRef(undefined);
 
-  const flush = () => {
+  const flush = (leaving = false) => {
     if (unsaved.current === null) return;
     const body = unsaved.current;
     unsaved.current = null;
-    lastSaved.current = body;
-    saveDraft(JSON.parse(body)); // a refusal (KYC just submitted) or a network error only costs the latest keystrokes
+    clearTimeout(retryTimer.current);
+    if (leaving) {
+      try {
+        fetch(DRAFT_URL, { method: "POST", keepalive: true, headers: { ...headers(), "Content-Type": "application/json" }, body })
+          .then((r) => {
+            if (r.ok) { lastSaved.current = body; return; }
+            if (r.status >= 400 && r.status < 500 && r.status !== 429) return; // refused: KYC submitted / under review
+            throw new Error(String(r.status));
+          })
+          .catch(() => {
+            // not finished (page closing, or no keepalive with a CORS pre-check): retried if the page is still here
+            if (unsaved.current === null) unsaved.current = body;
+            retryTimer.current = setTimeout(() => flush(), 5000);
+          });
+      } catch (_) { /* very old browser: nothing more to do while the page closes */ }
+      return;
+    }
+    axios.post(DRAFT_URL, JSON.parse(body), { headers: headers() })
+      .then(() => { lastSaved.current = body; })
+      .catch((err) => {
+        const status = err && err.response && err.response.status;
+        if (status && status >= 400 && status < 500 && status !== 429) return; // refused: KYC submitted / under review
+        if (unsaved.current === null) unsaved.current = body; // newer typing wins; otherwise keep this one
+        retryTimer.current = setTimeout(() => flush(), 5000);
+      });
   };
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
 
   useEffect(() => {
     if (!enabled) {
@@ -48,11 +78,20 @@ export function useDraftAutosave(payload, enabled) {
     }
     if (json === lastSaved.current) return undefined;
     unsaved.current = json;
-    const timer = setTimeout(flush, 700);
+    const timer = setTimeout(() => flushRef.current(), 700);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [json, enabled]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => flush, []);
+  useEffect(() => {
+    const onHide = () => flushRef.current(true);
+    const onVisibility = () => { if (document.visibilityState === "hidden") flushRef.current(true); };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVisibility);
+      clearTimeout(retryTimer.current);
+      flushRef.current(); // leaving the KYC page inside the panel: the app keeps running, a normal save is enough
+    };
+  }, []);
 }
