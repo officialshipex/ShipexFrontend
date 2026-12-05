@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { IoArrowBack } from "react-icons/io5";
 import { FiDownload } from "react-icons/fi";
 import axios from "axios";
@@ -13,6 +14,33 @@ const DetailRow = ({ label, value }) => (
     <span className="text-[12px] font-[600] text-gray-700 text-right break-words min-w-0">{value || "N/A"}</span>
   </div>
 );
+
+// Message lengths: a seller's reply, and a support reply (backend services/TicketController.js)
+const MESSAGE_MAX = 2000;
+const STAFF_REPLY_MAX = 5000;
+const isImagePath = (p) => /\.(jpe?g|png|webp|gif)$/i.test(String(p || ""));
+
+// One photo of the ticket, fetched with the login (the file is not public); click to see it full size
+const AttachmentThumb = ({ load, index, onOpen }) => {
+  const [url, setUrl] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    let made = null;
+    load()
+      .then((blob) => { if (!alive) return; made = URL.createObjectURL(blob); setUrl(made); })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; if (made) URL.revokeObjectURL(made); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index]);
+  if (failed) return <span className="w-20 h-20 rounded-lg border border-gray-200 bg-gray-50 text-gray-400 text-[10px] flex items-center justify-center text-center">Not available</span>;
+  if (!url) return <span className="w-20 h-20 rounded-lg border border-gray-200 bg-gray-50 animate-pulse" />;
+  return (
+    <button type="button" onClick={() => onOpen(url)} aria-label={`Open image ${index + 1}`} className="w-20 h-20 rounded-lg overflow-hidden border border-gray-200 hover:ring-2 hover:ring-brand-primary">
+      <img src={url} alt={`Attachment ${index + 1}`} className="w-full h-full object-cover" />
+    </button>
+  );
+};
 
 // One message of the conversation. The viewer's own side sits on the right.
 const Bubble = ({ name, time, text, mine, fromSupport }) => (
@@ -35,6 +63,7 @@ const DetailedTicketView = ({ ticket: initialTicket, onClose, onTicketUpdated, o
   const [replyText, setReplyText] = useState("");
   const [replying, setReplying] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [openImage, setOpenImage] = useState(null);
 
   const REACT_APP_BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
   const authHeaders = () => ({ authorization: `Bearer ${Cookies.get("session")}` });
@@ -62,6 +91,11 @@ const DetailedTicketView = ({ ticket: initialTicket, onClose, onTicketUpdated, o
   const attachments = ticket.attachments || [];
   const closed = isTicketClosed(status);
   const canReply = !closed && (!isSupportSide || canUpdate);
+  const replyMax = isSupportSide ? STAFF_REPLY_MAX : MESSAGE_MAX;
+  const images = attachments.map((p, i) => ({ p, i })).filter(({ p }) => isImagePath(p));
+  const files = attachments.map((p, i) => ({ p, i })).filter(({ p }) => !isImagePath(p));
+  const loadAttachment = (index) =>
+    axios.get(`${REACT_APP_BACKEND_URL}/support/${_id}/attachments/${index}`, { headers: authHeaders(), responseType: "blob" }).then((r) => r.data);
 
   const handleReply = async () => {
     const text = replyText.trim();
@@ -176,6 +210,13 @@ const DetailedTicketView = ({ ticket: initialTicket, onClose, onTicketUpdated, o
 
           <div className="p-4 flex flex-col gap-2">
             <Bubble name={fullname || "User"} time={formatTicketDate(createdAt)} text={message || "No message provided."} mine={!isSupportSide} />
+            {images.length > 0 && (
+              <div className={`flex flex-wrap gap-2 ${isSupportSide ? "justify-start" : "justify-end"}`}>
+                {images.map(({ i }) => (
+                  <AttachmentThumb key={i} index={i} load={() => loadAttachment(i)} onOpen={setOpenImage} />
+                ))}
+              </div>
+            )}
             {messages.map((msg, index) => (
               <Bubble
                 key={index}
@@ -190,14 +231,20 @@ const DetailedTicketView = ({ ticket: initialTicket, onClose, onTicketUpdated, o
 
           {canReply && (
             <div className="p-4 border-t border-gray-100">
+              {/* several lines tall; drag the corner for more */}
               <textarea
-                rows={3}
+                rows={isSupportSide ? 6 : 4}
                 value={replyText}
-                onChange={(e) => setReplyText(e.target.value)}
-                placeholder="Type your reply..."
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-[12px] focus:outline-none focus:ring-2 focus:ring-brand-primary"
+                maxLength={replyMax}
+                onChange={(e) => setReplyText(e.target.value.slice(0, replyMax))}
+                placeholder={isSupportSide ? "Write your reply to the seller..." : "Type your reply..."}
+                className="w-full min-h-[90px] max-h-[60vh] border border-gray-200 rounded-lg px-3 py-2 text-[12px] leading-5 focus:outline-none focus:ring-2 focus:ring-brand-primary resize-y"
               />
-              <div className="flex justify-end mt-2">
+              <div className="flex items-center justify-between gap-3 mt-2">
+                <span className="text-[11px] text-gray-400">
+                  {replyText.length}/{replyMax}
+                  {isSupportSide ? ` · also emailed to ${ticket.replyEmail || "the seller's registered email"}` : ""}
+                </span>
                 <button
                   className="px-4 py-1.5 rounded-lg bg-brand-primary text-white font-[600] text-[12px] hover:opacity-90 disabled:opacity-50"
                   disabled={replying || !replyText.trim()}
@@ -221,16 +268,17 @@ const DetailedTicketView = ({ ticket: initialTicket, onClose, onTicketUpdated, o
             <DetailRow label="AWB" value={awbNumbers && awbNumbers.length > 0 ? awbNumbers.join(", ") : null} />
             <DetailRow label="Name" value={fullname} />
             <DetailRow label="Email" value={email} />
+            <DetailRow label="Replies emailed to" value={ticket.replyEmail || "Registered email"} />
             <DetailRow label="Phone" value={phoneNumber} />
             <DetailRow label="Company" value={company} />
             {isSupportSide && <DetailRow label="Platform" value={isAdmin ? "Admin" : "User"} />}
           </div>
 
-          {attachments.length > 0 && (
+          {files.length > 0 && (
             <div className="bg-white rounded-lg border border-gray-200 px-4 py-3">
               <p className="text-[13px] font-[600] text-gray-800 mb-2">Attachments</p>
               <div className="flex flex-col gap-1.5">
-                {attachments.map((filePath, index) => (
+                {files.map(({ p: filePath, i: index }) => (
                   <button
                     key={filePath}
                     type="button"
@@ -246,6 +294,13 @@ const DetailedTicketView = ({ ticket: initialTicket, onClose, onTicketUpdated, o
           )}
         </div>
       </div>
+      {openImage && createPortal(
+        <div className="fixed inset-0 z-[2000] bg-black/80 flex items-center justify-center p-4" onClick={() => setOpenImage(null)} role="dialog" aria-modal="true">
+          <img src={openImage} alt="Attachment" className="max-w-full max-h-full rounded-lg shadow-2xl" onClick={(e) => e.stopPropagation()} />
+          <button type="button" onClick={() => setOpenImage(null)} aria-label="Close image" className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/20 text-white text-[22px] leading-none hover:bg-white/30">×</button>
+        </div>,
+        document.body
+      )}
     </div>
   );
 };

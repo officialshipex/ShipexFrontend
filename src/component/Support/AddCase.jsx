@@ -85,6 +85,12 @@ function CustomDropdown({
   );
 }
 
+// Ticket photos and message length: the same limits as the server (backend services/TicketController.js)
+const MAX_IMAGES = 3;
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MESSAGE_MAX = 2000;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 export default function AddCase({ isOpen, onClose, refresh }) {
   const [category, setCategory] = useState("");
   const [subcategory, setSubcategory] = useState("");
@@ -93,6 +99,8 @@ export default function AddCase({ isOpen, onClose, refresh }) {
   const [awbNumbers, setAwbNumbers] = useState([]);
   const [message, setMessage] = useState("");
   const [attachments, setAttachments] = useState([]);
+  // optional: where support replies are emailed (empty = the registered email)
+  const [replyEmail, setReplyEmail] = useState("");
   const [userDetails, setUserDetails] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -207,22 +215,30 @@ export default function AddCase({ isOpen, onClose, refresh }) {
     setAwbNumbers([]);
     setMessage("");
     setAttachments([]);
+    setReplyEmail("");
     onClose();
   };
 
+  // Up to 3 JPG / PNG / WebP images, 10 MB each (the server checks the same and re-saves them as JPEG)
   const handleFileChange = (e) => {
-    const files = Array.from(e.target.files);
-    if (files.length > 5) {
-      Notification("You can attach at most 5 files.", "info");
-      e.target.value = "";
-      return;
+    const next = [...attachments];
+    for (const file of Array.from(e.target.files || [])) {
+      if (!IMAGE_TYPES.includes(file.type)) {
+        Notification(`"${file.name}" is not a JPG, PNG or WebP image.`, "info");
+        continue;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        Notification(`"${file.name}" is larger than 10 MB.`, "info");
+        continue;
+      }
+      if (next.length >= MAX_IMAGES) {
+        Notification(`You can attach at most ${MAX_IMAGES} images.`, "info");
+        break;
+      }
+      next.push(file);
     }
-    if (files.some((file) => file.size > 10 * 1024 * 1024)) {
-      Notification("Each file can be at most 10 MB.", "info");
-      e.target.value = "";
-      return;
-    }
-    setAttachments(files);
+    e.target.value = ""; // the same file can be picked again after removing it
+    setAttachments(next);
   };
 
   // AWBs from an uploaded list: every cell of an Excel sheet, or every word of a csv / txt file
@@ -250,6 +266,14 @@ export default function AddCase({ isOpen, onClose, refresh }) {
       Notification("Could not load your account details. Please try again.","error");
       return;
     }
+    if (message.length > MESSAGE_MAX) {
+      Notification(`The message is too long: ${message.length} characters, at most ${MESSAGE_MAX}.`, "info");
+      return;
+    }
+    if (replyEmail.trim() && !EMAIL_RE.test(replyEmail.trim())) {
+      Notification(`"${replyEmail.trim()}" is not a valid email address. Correct it, or leave it empty to get replies at your registered email.`, "info");
+      return;
+    }
     if (submitting) return;
     setSubmitting(true);
     try {
@@ -265,6 +289,7 @@ export default function AddCase({ isOpen, onClose, refresh }) {
       formData.append("email", userDetails.email || "");
       formData.append("isAdmin", userDetails.isAdmin === true);
       formData.append("company", userDetails.company || "");
+      if (replyEmail.trim()) formData.append("replyEmail", replyEmail.trim());
       attachments.forEach((file) => formData.append("attachments", file));
       const token = Cookies.get("session");
       await axios.post(`${REACT_APP_BACKEND_URL}/support`, formData, {
@@ -496,30 +521,55 @@ export default function AddCase({ isOpen, onClose, refresh }) {
           <label className="block text-[12px] font-[600] text-gray-700 mb-1">
             Tell us about your issue<span className="text-red-500">*</span>
           </label>
+          {/* drag the bottom-right corner to make it taller */}
           <textarea
-            className="w-full border rounded px-2 py-1 text-[12px] focus:ring-2 focus:ring-brand-primary transition bg-white focus:outline-none"
-            rows={3}
+            className="w-full min-h-[110px] max-h-[60vh] border rounded px-2 py-1.5 text-[12px] leading-5 focus:ring-2 focus:ring-brand-primary transition bg-white focus:outline-none resize-y"
+            rows={5}
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            maxLength={MESSAGE_MAX}
+            onChange={(e) => setMessage(e.target.value.slice(0, MESSAGE_MAX))}
             required
             placeholder="Describe your issue"
             style={{ boxShadow: "none" }}
           />
+          <p className={`text-[11px] text-right ${message.length >= MESSAGE_MAX ? "text-red-600 font-[600]" : "text-gray-400"}`}>
+            {message.length}/{MESSAGE_MAX} characters
+          </p>
+        </div>
+        {/* Email for replies (optional) */}
+        <div>
+          <label className="block text-[12px] font-[600] text-gray-700 mb-1">
+            Email for replies <span className="font-normal text-gray-400">(optional)</span>
+          </label>
+          <input
+            type="email"
+            value={replyEmail}
+            maxLength={254}
+            onChange={(e) => setReplyEmail(e.target.value)}
+            placeholder={userDetails?.email || "name@example.com"}
+            className={`w-full border rounded px-2 py-1.5 text-[12px] bg-white focus:outline-none focus:ring-2 focus:ring-brand-primary ${replyEmail.trim() && !EMAIL_RE.test(replyEmail.trim()) ? "border-red-400" : ""}`}
+            style={{ boxShadow: "none" }}
+          />
+          <p className="text-[11px] text-gray-500 mt-0.5">
+            Our replies to this ticket are emailed here. Leave it empty to get them at your registered email
+            {userDetails?.email ? ` (${userDetails.email})` : ""}.
+          </p>
         </div>
         {/* Attachments */}
         <div>
           <label className="block text-[12px] font-[600] text-gray-700 mb-1">
-            Upload file/image (optional)
+            Images (optional, up to {MAX_IMAGES})
           </label>
           <label className="flex flex-col items-start w-full">
             <span className="mb-1 text-[12px] text-gray-500">
-              Supported: images, pdf, doc, xls, csv, txt
+              JPG, PNG or WebP · up to 10 MB each · {attachments.length}/{MAX_IMAGES} added
             </span>
             <div className="relative w-full">
               <input
                 type="file"
                 multiple
-                accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt"
+                disabled={attachments.length >= MAX_IMAGES}
+                accept={IMAGE_TYPES.join(",")}
                 className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
                 onChange={handleFileChange}
               />
@@ -533,7 +583,7 @@ export default function AddCase({ isOpen, onClose, refresh }) {
                 >
                   <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
                 </svg>
-                <span>Choose files</span>
+                <span>{attachments.length >= MAX_IMAGES ? "Maximum images added" : "Choose images"}</span>
               </div>
             </div>
             {attachments.length > 0 && (
@@ -541,9 +591,17 @@ export default function AddCase({ isOpen, onClose, refresh }) {
                 {attachments.map((file, idx) => (
                   <span
                     key={idx}
-                    className="bg-brand-secondary/10 text-brand-primary px-2 py-0.5 rounded text-[11px]"
+                    className="bg-brand-secondary/10 text-brand-primary pl-2 pr-1 py-0.5 rounded text-[11px] inline-flex items-center gap-1"
                   >
                     {file.name}
+                    <button
+                      type="button"
+                      aria-label={`Remove ${file.name}`}
+                      onClick={(e) => { e.preventDefault(); setAttachments(attachments.filter((_, j) => j !== idx)); }}
+                      className="w-4 h-4 rounded-full hover:bg-brand-secondary/20 leading-none"
+                    >
+                      ×
+                    </button>
                   </span>
                 ))}
               </div>
