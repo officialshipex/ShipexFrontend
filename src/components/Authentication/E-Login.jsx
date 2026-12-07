@@ -5,9 +5,11 @@ import axios from "axios";
 import { createSession, getSession } from "../../utils/session";
 import { Logo } from "../Logo";
 import { useBranding } from "../../context/BrandingContext";
+import { policyLinks } from "../Policies/PolicyPage";
 
 const Elogin = ({ setEmployeeAuthenticated }) => {
-  const { companyDisplayName } = useBranding();
+  const { companyDisplayName, isDefaultCompany } = useBranding();
+  const policy = policyLinks(isDefaultCompany);
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [error, setError] = useState({});
   const [message, setMessage] = useState(null);
@@ -241,13 +243,13 @@ const Elogin = ({ setEmployeeAuthenticated }) => {
             © {new Date().getFullYear()} {companyDisplayName}. All rights reserved.
           </p>
           <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-4 text-left w-full md:w-auto">
-            <a href="#" className="text-[#2D054B] hover:text-gray-900">
+            <a href={policy.privacy} target="_blank" rel="noreferrer" className="text-[#2D054B] hover:text-gray-900">
               Privacy Policy
             </a>
-            <a href="#" className="text-[#2D054B] hover:text-gray-900">
+            <a href={policy.refund} target="_blank" rel="noreferrer" className="text-[#2D054B] hover:text-gray-900">
               Refund & Cancellation Policy
             </a>
-            <a href="#" className="text-[#2D054B] hover:text-gray-900">
+            <a href={policy.terms} target="_blank" rel="noreferrer" className="text-[#2D054B] hover:text-gray-900">
               Terms & Conditions
             </a>
           </div>

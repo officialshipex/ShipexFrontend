@@ -22,6 +22,7 @@ import Home from "./components/Home.jsx";
 import Billing from "./components/Billings/Billing.jsx";
 import Login from "./components/Authentication/Login.jsx";
 import Register from "./components/Authentication/Register.jsx";
+import PolicyPage from "./components/Policies/PolicyPage.jsx";
 import OrdersPage from "./Order/OrderPage.jsx";
 import PickupManifestDetails from "./Order/PickupManifestDetails.jsx";
 import NewOrder from "./Order/NewOrder.jsx"; // Import the NewOrder component
@@ -354,6 +355,11 @@ function App() {
                       <ResetPasswordPage setIsAuthenticated={setIsAuthenticated} />
                     }
                   />
+
+                  {/* Policy pages (white-label companies; Shipex itself links to shipexindia.com) */}
+                  <Route path="/privacy-policy" element={<PolicyPage kind="privacy" />} />
+                  <Route path="/refund-cancellation" element={<PolicyPage kind="refund" />} />
+                  <Route path="/terms-conditions" element={<PolicyPage kind="terms" />} />
 
                   {/* Private Routes */}
                   <Route

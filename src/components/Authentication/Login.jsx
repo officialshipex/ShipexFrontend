@@ -5,6 +5,7 @@ import axios from "axios";
 import { createSession, getSession } from "../../utils/session";
 import { Logo } from '../Logo';
 import { useBranding } from '../../context/BrandingContext';
+import { policyLinks } from "../Policies/PolicyPage";
 import illustrationimage from '../../assets/Login.png'; // adjust path as needed
 import { Notification } from "../../Notification"
 import { LoginOtpFace } from "../../component/All setting/TwoFactor";
@@ -12,7 +13,8 @@ import { LoginOtpFace } from "../../component/All setting/TwoFactor";
 const FACE_STYLE = { gridArea: "1 / 1", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" };
 
 const LoginPage = ({ setIsAuthenticated }) => {
-  const { companyDisplayName } = useBranding();
+  const { companyDisplayName, isDefaultCompany } = useBranding();
+  const policy = policyLinks(isDefaultCompany);
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [error, setError] = useState({});
   const [message, setMessage] = useState(null);
@@ -418,13 +420,13 @@ const LoginPage = ({ setIsAuthenticated }) => {
           </p>
 
           <div className="sm:flex flex-col font-[600] sm:flex-row sm:space-x-4 space-y-1 sm:space-y-0 w-full sm:w-auto hidden md:block">
-            <a href="https://www.shipexindia.com/privacy-policy" target="blank" className="text-gray-500 hover:text-gray-900">
+            <a href={policy.privacy} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-gray-900">
               Privacy Policy
             </a>
-            <a href="https://www.shipexindia.com/refund-cancellation" target="blank" className="text-gray-500 hover:text-gray-900">
+            <a href={policy.refund} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-gray-900">
               Refund & Cancellation Policy
             </a>
-            <a href="https://www.shipexindia.com/terms-conditions" target="blank" className="text-gray-500 hover:text-gray-900">
+            <a href={policy.terms} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-gray-900">
               Terms & Conditions
             </a>
           </div>

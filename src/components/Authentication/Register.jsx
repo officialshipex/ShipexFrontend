@@ -5,12 +5,14 @@ import { useNavigate } from "react-router-dom";
 import { createSession, getSession } from "../../utils/session";
 import { Logo } from "../Logo";
 import { useBranding } from "../../context/BrandingContext";
+import { policyLinks } from "../Policies/PolicyPage";
 import illustrationimage from "../../assets/Login.png";
 import { Notification } from "../../Notification";
 import { useRegisterOtp, RegisterOtpFormBar } from "./RegisterOtpStep";
 
 export default function Signup({ setIsAuthenticated }) {
-  const { companyDisplayName } = useBranding();
+  const { companyDisplayName, isDefaultCompany } = useBranding();
+  const policy = policyLinks(isDefaultCompany);
   const [showPassword, setShowPassword] = useState(false);
   const [success, setSuccess] = useState(false);
   const [isTermsAccepted, setIsTermsAccepted] = useState(false);
@@ -290,11 +292,11 @@ export default function Signup({ setIsAuthenticated }) {
               />
               <label className="text-[10px] text-gray-700 font-[600] my-2">
                 By clicking this check box, you accept {companyDisplayName}&apos;s{" "}
-                <a href="#" className="text-brand-primary underline">
+                <a href={policy.terms} target="_blank" rel="noreferrer" className="text-brand-primary underline">
                   Terms & Conditions
                 </a>{" "}
                 &{" "}
-                <a href="#" className="text-brand-primary underline">
+                <a href={policy.privacy} target="_blank" rel="noreferrer" className="text-brand-primary underline">
                   Privacy Policy
                 </a>
               </label>
@@ -336,13 +338,13 @@ export default function Signup({ setIsAuthenticated }) {
             © {new Date().getFullYear()} {companyDisplayName}. All rights reserved.
           </p>
           <div className="flex flex-col sm:flex-row sm:space-x-4 space-y-1 sm:space-y-0 w-full sm:w-auto md:block">
-            <a href="#" className="text-gray-500 hover:text-gray-900">
+            <a href={policy.privacy} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-gray-900">
               Privacy Policy
             </a>
-            <a href="#" className="text-gray-500 hover:text-gray-900">
+            <a href={policy.refund} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-gray-900">
               Refund & Cancellation Policy
             </a>
-            <a href="#" className="text-gray-500 hover:text-gray-900">
+            <a href={policy.terms} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-gray-900">
               Terms & Conditions
             </a>
           </div>
