@@ -41,10 +41,16 @@ function Tracing2() {
 
   const statusSteps = {
     "Ready To Ship": 0,
+    "Pickup Completed": 1,
     "In-transit": 1,
     "Out for Delivery": 2,
     Delivered: 3,
-    Undelivered: 1,
+    // a delivery attempt failed (NDR) — and Action_Requested = the seller already acted on it: both reached
+    // "Out For Delivery", neither is back at "Order Created"
+    Undelivered: 2,
+    Action_Requested: 2,
+    "Action Required": 2,
+    Action_Required: 2,
     RTO: 2,
     "RTO In-transit": 2,
     "RTO Out for Delivery": 2,
