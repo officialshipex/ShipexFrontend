@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import PaymentDetails from "./PaymentDetails.js";
 import { FiTag, FiTrash2 } from "react-icons/fi";
 import PackageDetails from "./PackageDetails"; // NEW IMPORT
+import { onlyPrice } from "../utils/onlyPrice";
 
 const ProductDetails = ({ Address, initialData, userId, updateId }) => {
     const [products, setProducts] = useState([
@@ -222,9 +223,10 @@ const ProductDetails = ({ Address, initialData, userId, updateId }) => {
                                     <span className="absolute left-3 top-1.5 text-gray-500">₹</span>
                                     <input
                                         type="text"
+                                        inputMode="decimal"
                                         value={product.unitPrice}
                                         placeholder="Unit Price"
-                                        onChange={(e) => handleInputChange(product.id, "unitPrice", e.target.value)}
+                                        onChange={(e) => handleInputChange(product.id, "unitPrice", onlyPrice(e.target.value))}
                                         className="w-full pl-7 border focus:outline-brand-primary rounded-lg px-3 py-2 text-[12px]"
                                     />
                                 </div>

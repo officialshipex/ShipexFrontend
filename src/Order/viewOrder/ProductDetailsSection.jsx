@@ -4,6 +4,7 @@ import { FiTrash2 } from "react-icons/fi";
 import { Package } from "lucide-react";
 import { ChevronDown } from "lucide-react";
 import { money2 } from "../../utils/money";
+import { onlyPrice } from "../../utils/onlyPrice";
 
 
 const ProductDetailsSection = ({ order, onUpdate }) => {
@@ -271,8 +272,9 @@ const ProductDetailsSection = ({ order, onUpdate }) => {
                                                 <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">₹</span>
                                                 <input
                                                     type="text"
+                                                    inputMode="decimal"
                                                     value={product.unitPrice || ""}
-                                                    onChange={(e) => handleProductChange(index, "unitPrice", e.target.value)}
+                                                    onChange={(e) => handleProductChange(index, "unitPrice", onlyPrice(e.target.value))}
                                                     className="w-full pl-7 border rounded-lg px-3 py-2 sm:text-[12px] text-[10px] focus:outline-brand-primary"
                                                     placeholder="Unit Price"
                                                 />
