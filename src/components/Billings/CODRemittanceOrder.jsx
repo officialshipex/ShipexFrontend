@@ -268,7 +268,22 @@ const CODRemittanceOrder = ({ isSidebarAdmin }) => {
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      const { rows, heldCount, topUpCount, payableCount, skippedPaid, userErrors } = response.data;
+      const { rows, heldCount, payableCount, skippedPaid, userErrors } = response.data;
+      const adjusted = response.data.adjusted || [];
+
+      // Negative wallets: only the negative was taken from the COD (already credited to the wallet), the rest
+      // is in the bank file. A popup, so the admin sees exactly what was adjusted.
+      if (adjusted.length > 0) {
+        setRefresh(prev => !prev); // the adjusted remittances changed: show their new amounts
+        const inr = (n) => `₹${Number(n || 0).toFixed(2)}`;
+        window.alert(
+          "Negative wallet adjusted from COD (already credited to the wallet):\n" +
+          adjusted.slice(0, 15).map((a) =>
+            `• ${a.remittanceId} — ${a.seller}: wallet was ${inr(a.walletBefore)}, ${inr(a.toWallet)} to wallet, ${a.toBank > 0 ? `${inr(a.toBank)} in the bank file` : "nothing to the bank (fully adjusted)"}`
+          ).join("\n") +
+          (adjusted.length > 15 ? `\n• …and ${adjusted.length - 15} more` : "")
+        );
+      }
 
       // Show informational warnings
       if (skippedPaid > 0) {
@@ -277,14 +292,11 @@ const CODRemittanceOrder = ({ isSidebarAdmin }) => {
       if (heldCount > 0) {
         Notification(`${heldCount} remittance(s) HELD (hold amount) — excluded from template`, "warning");
       }
-      if (topUpCount > 0) {
-        Notification(`${topUpCount} remittance(s) used for wallet top-up — excluded from template`, "info");
-      }
       if (userErrors && userErrors.length > 0) {
         userErrors.forEach(err => Notification(err, "error"));
       }
       if (!rows || rows.length === 0) {
-        Notification("No payable remittances to export", "info");
+        Notification(adjusted.length ? "Negative wallet adjusted — nothing left to pay by bank" : "No payable remittances to export", "info");
         return;
       }
 

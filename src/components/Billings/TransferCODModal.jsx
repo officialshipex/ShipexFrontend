@@ -207,31 +207,16 @@ const TranseferCODModal = ({ id, onClose, selectedRemittanceIds = [] }) => {
   // ======================================================================
   // WALLET NEGATIVE-ONLY TOPUP LOGIC
   // ======================================================================
-  // Exactly the negative goes to the wallet and only the rest is paid, so nothing is paid while the wallet would
-  // still be negative. One remittance big enough -> the negative is cut from it (partial). Otherwise the largest
-  // are used in full (fullIds) and only the last one is cut (sourceId / partialAmount).
   const walletNegativeOnly = useMemo(() => {
-    const none = { needed: 0, fullIds: [], sourceId: null, partialAmount: 0, uncovered: 0 };
-    if (balance >= 0) return none;
-    const needed = Number(Math.abs(balance).toFixed(2));
-    const idOf = (r) => String(r.remittanceId || r._id);
+    if (balance >= 0) return { needed: 0, sourceId: null };
+    const needed = Math.abs(balance);
     const available = remittanceEntries.filter(
-      (r) => !holdResolved.heldIds.includes(idOf(r)) && r.remittanceAmount > 0
+      (r) => !holdResolved.heldIds.includes(String(r.remittanceId || r._id))
     );
-    const single = [...available].sort((a, b) => a.remittanceAmount - b.remittanceAmount).find((r) => r.remittanceAmount >= needed);
-    if (single) return { needed, fullIds: [], sourceId: idOf(single), partialAmount: needed, uncovered: 0 };
-    const fullIds = [];
-    let left = needed;
-    let sourceId = null;
-    let partialAmount = 0;
-    for (const r of [...available].sort((a, b) => b.remittanceAmount - a.remittanceAmount)) {
-      if (left <= 0) break;
-      if (r.remittanceAmount <= left) { fullIds.push(idOf(r)); left = Number((left - r.remittanceAmount).toFixed(2)); }
-      else { sourceId = idOf(r); partialAmount = left; left = 0; }
-    }
-    return { needed, fullIds, sourceId, partialAmount, uncovered: left };
+    const sorted = [...available].sort((a, b) => a.remittanceAmount - b.remittanceAmount);
+    const source = sorted.find((r) => r.remittanceAmount >= needed) || sorted[sorted.length - 1];
+    return { needed, sourceId: source ? String(source.remittanceId || source._id) : null };
   }, [balance, remittanceEntries, holdResolved]);
-  const canAdjustNegativeOnly = walletNegativeOnly.fullIds.length > 0 || !!walletNegativeOnly.sourceId;
 
   // ======================================================================
   // FROZEN LOGIC → if no checkbox selected
@@ -256,7 +241,6 @@ const TranseferCODModal = ({ id, onClose, selectedRemittanceIds = [] }) => {
       if (frozenSet.has(id)) return false;
 
       if (adjustMode === "full" && topUpSet.has(id)) return false;
-      if (adjustMode === "negative_only" && walletNegativeOnly.fullIds.includes(id)) return false;
 
       return true;
     });
@@ -265,7 +249,7 @@ const TranseferCODModal = ({ id, onClose, selectedRemittanceIds = [] }) => {
       (sum, r) => {
         const idStr = String(r.remittanceId || r._id);
         if (adjustMode === "negative_only" && idStr === walletNegativeOnly.sourceId)
-          return sum + Math.max(0, (r.remittanceAmount || 0) - walletNegativeOnly.partialAmount);
+          return sum + Math.max(0, (r.remittanceAmount || 0) - walletNegativeOnly.needed);
         return sum + (r.remittanceAmount || 0);
       },
       0
@@ -300,11 +284,11 @@ const TranseferCODModal = ({ id, onClose, selectedRemittanceIds = [] }) => {
         String(r.remittanceId || r._id)
       ),
       payableRemittanceIds: payableInfo.payableIds,
-      topUpRemittanceIds: adjustMode === "full" ? walletTopUp.topUpIds : adjustMode === "negative_only" ? walletNegativeOnly.fullIds : [],
+      topUpRemittanceIds: adjustMode === "full" ? walletTopUp.topUpIds : [],
       frozenRemittanceIds: frozenIds,
       negativeOnlyAdjust:
         adjustMode === "negative_only" && walletNegativeOnly.sourceId
-          ? { remittanceId: walletNegativeOnly.sourceId, amount: walletNegativeOnly.partialAmount }
+          ? { remittanceId: walletNegativeOnly.sourceId, amount: walletNegativeOnly.needed }
           : null,
     };
 
@@ -569,12 +553,12 @@ const TranseferCODModal = ({ id, onClose, selectedRemittanceIds = [] }) => {
                     </label>
 
                     {/* Checkbox 2: Adjust only negative balance */}
-                    <label className={`flex items-center gap-2 ${!canAdjustNegativeOnly ? "opacity-50 cursor-not-allowed" : ""}`}>
+                    <label className={`flex items-center gap-2 ${!walletNegativeOnly.sourceId ? "opacity-50 cursor-not-allowed" : ""}`}>
                       <input
                         type="checkbox"
                         checked={adjustMode === "negative_only"}
                         onChange={() => setAdjustMode(adjustMode === "negative_only" ? null : "negative_only")}
-                        disabled={!canAdjustNegativeOnly}
+                        disabled={!walletNegativeOnly.sourceId}
                       />
                       <span className="text-[12px] font-semibold">
                         Adjust only negative balance (₹{walletNegativeOnly.needed.toFixed(2)})
@@ -586,11 +570,9 @@ const TranseferCODModal = ({ id, onClose, selectedRemittanceIds = [] }) => {
                         These remittances will be Frozen (not paid + not adjusted)
                       </div>
                     )}
-                    {adjustMode === "negative_only" && canAdjustNegativeOnly && (
+                    {adjustMode === "negative_only" && walletNegativeOnly.sourceId && (
                       <div className="text-brand-primary text-[11px]">
-                        {walletNegativeOnly.fullIds.length > 0 && <>Full amount to wallet from Remittance ID: {walletNegativeOnly.fullIds.join(", ")}. </>}
-                        {walletNegativeOnly.sourceId && <>₹{walletNegativeOnly.partialAmount.toFixed(2)} will be deducted from Remittance ID: {walletNegativeOnly.sourceId}</>}
-                        {walletNegativeOnly.uncovered > 0 && <>The COD does not cover the whole negative: ₹{walletNegativeOnly.uncovered.toFixed(2)} stays negative.</>}
+                        ₹{walletNegativeOnly.needed.toFixed(2)} will be deducted from Remittance ID: {walletNegativeOnly.sourceId}
                       </div>
                     )}
                   </div>
@@ -718,13 +700,13 @@ const TranseferCODModal = ({ id, onClose, selectedRemittanceIds = [] }) => {
                                 <span className="text-purple-600 font-semibold">
                                   Frozen
                                 </span>
-                              ) : (isTopUp && adjustMode === "full") || (adjustMode === "negative_only" && walletNegativeOnly.fullIds.includes(idStr)) ? (
+                              ) : isTopUp && adjustMode === "full" ? (
                                 <span className="text-brand-primary font-semibold">
                                   TopUp
                                 </span>
                               ) : adjustMode === "negative_only" && idStr === walletNegativeOnly.sourceId ? (
                                 <span className="text-orange-500 font-semibold">
-                                  Partial TopUp (₹{walletNegativeOnly.partialAmount.toFixed(2)})
+                                  Partial TopUp (₹{walletNegativeOnly.needed.toFixed(2)})
                                 </span>
                               ) : (
                                 <span className="text-green-600 font-semibold">
