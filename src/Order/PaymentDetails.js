@@ -7,6 +7,32 @@ import { FiCreditCard } from "react-icons/fi";
 import { Notification } from "../Notification";
 import OtherDetails from "./OtherDetails";
 
+// money helpers: everything is kept to exact paise
+const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const num = (v) => {
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? n : 0;
+};
+// product sums, same formula as the product total: (unitPrice - discount + tax) x quantity
+const productSums = (products) =>
+  (products || []).reduce(
+    (acc, p) => {
+      const qty = num(p.quantity);
+      acc.gross += num(p.unitPrice) * qty;
+      acc.discount += num(p.discount) * qty;
+      acc.tax += num(p.tax) * qty;
+      return acc;
+    },
+    { gross: 0, discount: 0, tax: 0 }
+  );
+
+const FEE_FIELDS = [
+  { key: "shippingCharges", label: "Shipping Charges" },
+  { key: "giftWrap", label: "Gift Wrap" },
+  { key: "transactionFee", label: "Transaction Fee" },
+  { key: "discounts", label: "Discounts" },
+];
+
 const PaymentDetails = ({ packageData, initialData, userId, updateId }) => {
   const [paymentMode, setPaymentMode] = useState("COD");
   const [showAdditionalFees, setShowAdditionalFees] = useState(false);
@@ -31,6 +57,38 @@ const PaymentDetails = ({ packageData, initialData, userId, updateId }) => {
           ewaybill: initialData.otherDetails?.ewaybill || "",
         });
       }
+
+      // Order-level charges on edit/clone. Rule (same as the server and the API):
+      // amount = sum(unitPrice x qty) - totalDiscount + otherCharges.
+      // The product rows already hold their own discount/tax, so only the rest goes in the fee boxes.
+      const src = initialData.data || initialData;
+      const pd = src.paymentDetails || {};
+      if (pd.amount !== undefined && pd.amount !== null) {
+        const sums = productSums(src.productDetails);
+        const amount = num(pd.amount);
+        const storedOther = num(pd.otherCharges);
+        const storedDisc = num(pd.totalDiscount);
+        const addsUp = Math.abs(sums.gross - storedDisc + storedOther - amount) <= 0.01;
+        let shipping = 0;
+        let discounts = 0;
+        if (addsUp || src.channel === "api") {
+          shipping = r2(storedOther - sums.tax);
+          discounts = r2(storedDisc - sums.discount);
+        }
+        if (!addsUp && src.channel !== "api") {
+          // stored split doesn't match the amount: take whatever the amount holds beyond the products
+          const diff = r2(amount - (sums.gross - sums.discount + sums.tax));
+          shipping = diff > 0 ? diff : 0;
+          discounts = diff < 0 ? -diff : 0;
+        } else if (shipping < 0 || discounts < 0) {
+          // older orders saved product tax/discount differently: fall back to the difference
+          const diff = r2(amount - (sums.gross - sums.discount + sums.tax));
+          shipping = diff > 0 ? diff : 0;
+          discounts = diff < 0 ? -diff : 0;
+        }
+        setFees({ shippingCharges: shipping, giftWrap: 0, transactionFee: 0, discounts });
+        if (shipping > 0 || discounts > 0) setShowAdditionalFees(true);
+      }
     }
   }, [initialData]);
   const [totalPrices, setTotalPrice] = useState("");
@@ -43,7 +101,9 @@ const PaymentDetails = ({ packageData, initialData, userId, updateId }) => {
   const [customOrderNumber, setCustomOrderNumber] = useState("");
   const [allData, setAllData] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const totalAmount = allData?.totalPrice;
+  // final amount the buyer pays = products total + shipping + gift wrap + transaction fee - discounts
+  const feesTotal = r2(fees.shippingCharges + fees.giftWrap + fees.transactionFee - fees.discounts);
+  const totalAmount = r2(num(allData?.totalPrice) + feesTotal);
 
   const REACT_APP_BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
   // console.log("other details",otherDetails)
@@ -62,25 +122,18 @@ const PaymentDetails = ({ packageData, initialData, userId, updateId }) => {
     const { name, value } = e.target;
     setFees((prevFees) => ({
       ...prevFees,
-      [name]: parseFloat(value) || 0,
+      [name]: Math.max(0, parseFloat(value) || 0),
     }));
   };
 
   const handleCreateOrder = async () => {
     setIsSubmitting(true);
 
-    const totalOrderValue =
-      fees.shippingCharges +
-      fees.giftWrap +
-      fees.transactionFee -
-      fees.discounts;
-
     const orderData = {
       ...allData,
       fees,
       paymentMode,
       customOrderNumber,
-      totalOrderValue,
       otherDetails,
     };
 
@@ -136,6 +189,17 @@ const PaymentDetails = ({ packageData, initialData, userId, updateId }) => {
     const missingField = requiredFields.find((field) => !field.key);
     if (missingField) {
       Notification(`${missingField.label} is required.`, "info");
+      setIsSubmitting(false);
+      return;
+    }
+
+    // One amount rule (same as the server): amount = sum(unitPrice x qty) - totalDiscount + otherCharges
+    const sums = productSums(orderData.products);
+    const otherCharges = r2(sums.tax + fees.shippingCharges + fees.giftWrap + fees.transactionFee);
+    const totalDiscount = r2(sums.discount + fees.discounts);
+    const finalAmount = r2(sums.gross - totalDiscount + otherCharges);
+    if (finalAmount <= 0) {
+      Notification("Order total must be more than 0. Please check the discounts.", "info");
       setIsSubmitting(false);
       return;
     }
@@ -268,7 +332,9 @@ const PaymentDetails = ({ packageData, initialData, userId, updateId }) => {
       },
       paymentDetails: {
         method: orderData.paymentMode,
-        amount: allData.totalPrice,
+        amount: finalAmount,
+        otherCharges,
+        totalDiscount,
       },
       otherDetails: {
         resellerName: orderData.otherDetails.resellerName,
@@ -402,13 +468,7 @@ const PaymentDetails = ({ packageData, initialData, userId, updateId }) => {
 
         {showAdditionalFees && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mt-2">
-            {[
-              "Shipping Charges",
-              "Gift Wrap",
-              "Transaction Fee",
-              "Discounts",
-            ].map((label) => {
-              const key = label.toLowerCase().replace(/ /g, "");
+            {FEE_FIELDS.map(({ key, label }) => {
               return (
                 <div key={key} className="flex flex-col">
                   <label className="text-[12px] font-[600] mb-1 text-gray-700">
@@ -419,6 +479,8 @@ const PaymentDetails = ({ packageData, initialData, userId, updateId }) => {
                   <div className="flex items-center border rounded-lg overflow-hidden focus-within:ring-1 focus-within:ring-brand-primary focus-within:border-brand-primary">
                     <input
                       type="number"
+                      min="0"
+                      step="0.01"
                       name={key}
                       value={fees[key] || ""}
                       onChange={handleFeeChange}
@@ -435,6 +497,19 @@ const PaymentDetails = ({ packageData, initialData, userId, updateId }) => {
             })}
           </div>
         )}
+
+        {/* Order total incl. the charges above (this is the amount saved on the order / collected for COD) */}
+        <div className="mt-3 pt-2 border-t text-[12px] text-gray-700 flex flex-wrap justify-end gap-x-3 gap-y-1">
+          {feesTotal !== 0 && (
+            <span className="text-gray-500">
+              Products ₹{r2(allData?.totalPrice).toFixed(2)}
+              {fees.shippingCharges + fees.giftWrap + fees.transactionFee > 0 &&
+                ` + Charges ₹${r2(fees.shippingCharges + fees.giftWrap + fees.transactionFee).toFixed(2)}`}
+              {fees.discounts > 0 && ` − Discount ₹${r2(fees.discounts).toFixed(2)}`}
+            </span>
+          )}
+          <span className="font-[600]">Order Total: ₹{totalAmount.toFixed(2)}</span>
+        </div>
 
         {/* Finalize Order */}
       </div>

@@ -149,6 +149,22 @@ const ProductDetailsSection = ({ order, onUpdate }) => {
                 </div>
 
                 {/* Total Amount - Always visible on mobile */}
+                {(Number(order.paymentDetails?.otherCharges) > 0 || Number(order.paymentDetails?.totalDiscount) > 0) && (
+                    <div className="mt-3 pt-2 border-t space-y-1 sm:text-[12px] text-[10px] text-gray-500">
+                        {Number(order.paymentDetails?.otherCharges) > 0 && (
+                            <div className="flex justify-between">
+                                <span>Other Charges (shipping, tax etc.):</span>
+                                <span>+ ₹{money2(order.paymentDetails.otherCharges)}</span>
+                            </div>
+                        )}
+                        {Number(order.paymentDetails?.totalDiscount) > 0 && (
+                            <div className="flex justify-between">
+                                <span>Discount:</span>
+                                <span>− ₹{money2(order.paymentDetails.totalDiscount)}</span>
+                            </div>
+                        )}
+                    </div>
+                )}
                 <div className="mt-3 pt-3 border-t flex justify-between items-center sm:text-[12px] text-[10px] font-[600]">
                     <span className="text-gray-700">Total Amount:</span>
                     <span className="text-brand-primary">

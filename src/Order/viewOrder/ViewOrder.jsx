@@ -205,15 +205,18 @@ const ViewOrder = ({ isSidebarAdmin }) => {
     try {
       const token = Cookies.get("session");
 
-      await axios.put(
+      const res = await axios.put(
         `${REACT_APP_BACKEND_URL}/order/updateProductDetails/${id}`,
         { productDetails: updatedProducts },
         { headers: { authorization: `Bearer ${token}` } }
       );
 
+      // the server re-works the order amount from the new products, so take its copy
+      const saved = res?.data?.order;
       setOrder((prevOrder) => ({
         ...prevOrder,
-        productDetails: updatedProducts,
+        productDetails: saved?.productDetails || updatedProducts,
+        ...(saved?.paymentDetails ? { paymentDetails: saved.paymentDetails } : {}),
       }));
       Notification("Product details updated successfully", "success");
     } catch (error) {
