@@ -217,9 +217,47 @@ const CODRemittanceOrder = ({ isSidebarAdmin }) => {
     }
   };
 
+  // Bank file readiness: a bank payment file needs this company's own bank account (the account it pays FROM).
+  // Warn on the page and before export instead of failing after the click.
+  const [companyBankWarning, setCompanyBankWarning] = useState("");
+  const fetchBankReadiness = async (ids = []) => {
+    const token = Cookies.get("session");
+    const params = new URLSearchParams();
+    ids.forEach((id) => params.append("selectedRemittanceIds", id));
+    const res = await axios.get(`${REACT_APP_BACKEND_URL}/cod/bankExportReadiness?${params.toString()}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    setCompanyBankWarning(res.data?.companyBankSet === false ? res.data.message || "This company's bank account is not set." : "");
+    return res.data;
+  };
+  useEffect(() => {
+    if (!employeeAccess.isAdmin && !employeeAccess.canAction) return;
+    fetchBankReadiness().catch(() => {}); // only a warning: never blocks the page
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [employeeAccess.isAdmin, employeeAccess.canAction]);
+
   // Export Bank Template — supports single & multi-user bulk
   const handleExportBankTemplate = async () => {
     if (selectedRemittanceIds.length === 0) return;
+    // check first: company bank account, and sellers that have no bank details (they would be left out)
+    try {
+      const ready = await fetchBankReadiness(selectedRemittanceIds);
+      if (ready?.companyBankSet === false) {
+        Notification(ready.message || "This company's bank account is not set, so a bank payment file cannot be made.", "warning");
+        return;
+      }
+      const missing = ready?.sellersWithoutBank || [];
+      if (missing.length > 0) {
+        const list = missing.slice(0, 10).map((m) => `• ${m.name || "Seller"} (${m.userId}) – remittance ${m.remittanceIds.join(", ")}`).join("\n");
+        const more = missing.length > 10 ? `\n…and ${missing.length - 10} more` : "";
+        const go = window.confirm(
+          `These sellers have no bank details, so their remittances will NOT be in the bank file:\n\n${list}${more}\n\nExport the rest anyway?`
+        );
+        if (!go) return;
+      }
+    } catch (error) {
+      // the check itself failed: let the export run, the server still refuses a file it cannot make
+    }
     setBankExportLoading(true);
     try {
       const token = Cookies.get("session");
@@ -359,7 +397,7 @@ Only do this if the bank file was NOT sent to the bank. They can then be paid ag
           utrNumber: String(r["UTR Number"] || r["UTR"] || "").trim(),
           beneficiaryName: String(r["Beneficiary Name"] || "").trim(),
           beneficiaryAccount: String(r["Beneficiary Account"] || "").trim(),
-          amount: Number(r["Amount"] || 0),
+          amount: Number(String(r["Amount"] ?? "").replace(/[₹,\s]/g, "")) || 0, // "3,183.32" typed as text too
           status: String(r["Status"] || "").trim(),
           reason: String(r["Reason of failure/return"] || "").trim(),
         }));
@@ -436,6 +474,13 @@ Only do this if the bank file was NOT sent to the bank. They can then be paid ag
       </div>
 
       <CodRecoveryBanner amount={remitedSummary?.codRecoveryDue} onView={() => setShowReversals(true)} />
+
+      {companyBankWarning && (
+        <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] text-amber-800">
+          <span className="font-bold shrink-0">Bank file not available:</span>
+          <span>{companyBankWarning}</span>
+        </div>
+      )}
 
       {/* Desktop Filter Bar */}
       <div className="hidden md:flex flex-row gap-2 items-center z-20">

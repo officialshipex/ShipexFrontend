@@ -18,7 +18,9 @@ const ImportantTerms = () => {
     "The Customer/Seller shall not book/handover or allows to be handed over any Product which is banned, restricted, illegal, prohibited, stolen, infringing of any third-party rights, liquid materials, hazardous or dangerous or in breach of any law or regulation in force in India for the purpose of the logistics or delivery services.",
     "Additional government rules and norms can be applicable while shipping to certain states and subject to change without prior intimation and will abide by them.",
     `Detailed terms and conditions can be reviewed on <span style='color: blue;'>${companyDisplayName}'s Terms of services</span>.`,
-    `For any queries write to us at <a href='mailto:${supportEmail}' style='color: blue; text-decoration: underline;'>${supportEmail}</a>.`
+    supportEmail
+      ? `For any queries write to us at <a href='mailto:${supportEmail}' style='color: blue; text-decoration: underline;'>${supportEmail}</a>.`
+      : `For any queries please contact ${companyDisplayName}'s support team.`
   ];
 
   return (

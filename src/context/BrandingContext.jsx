@@ -104,8 +104,9 @@ export function BrandingProvider({ children }) {
             faviconUrl: res.data.faviconUrl || null,
             emptyStateImageUrl: res.data.emptyStateImageUrl || null,
             colors: { ...FALLBACK_BRANDING.colors, ...(res.data.colors || {}) },
-            supportEmail: res.data.supportEmail || FALLBACK_BRANDING.supportEmail,
-            supportPhone: res.data.supportPhone || FALLBACK_BRANDING.supportPhone,
+            // Shipex's contact is only Shipex's own fallback: another company never shows it
+            supportEmail: res.data.supportEmail || (res.data.isDefaultCompany === true ? FALLBACK_BRANDING.supportEmail : ""),
+            supportPhone: res.data.supportPhone || (res.data.isDefaultCompany === true ? FALLBACK_BRANDING.supportPhone : ""),
             isDefaultCompany: res.data.isDefaultCompany === true,
             twoFactorEnabled: res.data.twoFactorEnabled === true,
           };
