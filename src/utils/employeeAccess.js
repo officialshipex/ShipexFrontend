@@ -44,6 +44,8 @@ export const ADMIN_PERMISSIONS = [
       { key: "Seller COD Remittance", label: "Seller COD Remittance" },
       { key: "Courier COD Remittance", label: "Courier COD Remittance" },
       { key: "Billing", label: "Billing" },
+      // View = see the queue; Update / Action = send reminders, assign, notes, close cases (backend walletRecovery/)
+      { key: "Wallet Recovery", label: "Wallet Recovery" },
     ],
   },
   {
@@ -195,6 +197,7 @@ const ADMIN_ROUTES = [
   ],
   ["/dashboard/AdminCodRemittances", [["finance", "COD Remittance Order"]]],
   ["/finance/billing", [["finance", "Billing"]]],
+  ["/finance/wallet-recovery", [["finance", "Wallet Recovery"]]],
   ["/adminDashboard/tools/Weight_Dependency", [["tools", "Admin Weight Discrepancy"]]],
   ["/adminDashboard/tools/notification", [["tools", "Notification"]]],
   ["/adminDashboard/tools/announcement", [["tools", "Important Announcement"]]],

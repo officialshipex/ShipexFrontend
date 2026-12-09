@@ -16,7 +16,7 @@ import { TwoFactorAdminCard } from "../../component/All setting/TwoFactor";
 import { useBranding } from "../../context/BrandingContext";
 import UpdateRateCardPopup from "./UpdateRateCardPopup";
 import EarlyCODModal from "../Billings/EarlyCodPopup";
-import UpdateCreditLimitEditModal from "./UpdateCreditLimitModal";
+import UpdateCreditLimitEditModal, { AccountTypeModal } from "./UpdateCreditLimitModal";
 import { User, MapPin, ExternalLink, CheckCircleIcon, Clock, CreditCard, IdCard, FileText, Settings, Info, Wallet, Download } from "lucide-react";
 import KamDetailsEditModal from "./KamDetailsEditModal";
 import { UserPlanModal } from "../../component/All setting/Invite Friends/ReferralProgramModals";
@@ -113,6 +113,7 @@ export default function ProfileCard() {
   const [showContactEditModal, setShowContactEditModal] = useState(false);
   const [showReferralModal, setShowReferralModal] = useState(false);
   const [showCreditLimitModal, setShowCreditLimitModal] = useState(false);
+  const [showAccountTypeModal, setShowAccountTypeModal] = useState(false);
   const [isEnabled, setIsEnabled] = useState(false);
   const [isKycVerified, setIsKycVerified] = useState(false);
   const [showPrivateKey, setShowPrivateKey] = useState(false);
@@ -1105,13 +1106,36 @@ export default function ProfileCard() {
                   </div>
                 )}
 
+                {/* Prepaid (no credit limit) / postpaid (may get one): backend PUT /user/updateAccountType */}
+                {/* only sent by the backend while Wallet Recovery is switched on */}
+                {!!admin && !!userData?.accountType && (
+                  <div className="flex justify-between items-center">
+                    <p className="text-[10px] sm:text-[12px] font-[600] text-gray-500">Account Type</p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-[10px] sm:text-[12px] text-gray-700 font-[600]">
+                        {userData?.accountType === "postpaid" ? "Postpaid" : userData?.accountType === "prepaid" ? "Prepaid" : "-"}
+                      </p>
+                      {!!userData?.accountType && (
+                        <button onClick={() => setShowAccountTypeModal(true)} className="text-brand-primary hover:text-green-500">
+                          <FiEdit size={12} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex justify-between items-center">
                   <p className="text-[10px] sm:text-[12px] font-[600] text-gray-500">Credit Limit</p>
                   <div className="flex items-center gap-2">
-                    <p className="text-[10px] sm:text-[12px] text-gray-700 font-[600]">{userData?.creditLimit || 0}</p>
-                    <button onClick={() => setShowCreditLimitModal(true)} className="text-brand-primary hover:text-green-500">
-                      <FiEdit size={12} />
-                    </button>
+                    <p className="text-[10px] sm:text-[12px] text-gray-700 font-[600]">
+                      {userData?.creditLimit || 0}
+                      {userData?.accountType === "prepaid" && <span className="font-normal text-gray-400"> (Prepaid: no credit limit)</span>}
+                    </p>
+                    {userData?.accountType !== "prepaid" && (
+                      <button onClick={() => setShowCreditLimitModal(true)} className="text-brand-primary hover:text-green-500">
+                        <FiEdit size={12} />
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -1463,6 +1487,15 @@ export default function ProfileCard() {
         currentValue={userData?.creditLimit}
         refreshUserData={fetchUsers}
       />
+      {showAccountTypeModal && (
+        <AccountTypeModal
+          userId={id}
+          current={userData?.accountType}
+          creditLimit={userData?.creditLimit}
+          onClose={() => setShowAccountTypeModal(false)}
+          onSaved={() => fetchUsers(true)}
+        />
+      )}
       <KamDetailsEditModal
         isOpen={showKAMEditModal}
         onClose={() => setShowKAMEditModal(false)}

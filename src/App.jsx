@@ -95,6 +95,9 @@ import PincodeInformation from "./components/Set-up&Mannage/Pincode Information/
 import AdminCodRemittances from "./components/Billings/AdminCodRemittances.jsx";
 import CODRemittanceOrder from "./components/Billings/CODRemittanceOrder.jsx";
 import CourierCODRemittance from "./components/Billings/CourierCODRemittance.jsx";
+// Wallet Recovery: admin queue + the seller's dues banner
+import AdminWalletRecovery from "./components/WalletRecovery/AdminWalletRecovery.jsx";
+import SellerDuesBanner from "./components/WalletRecovery/SellerDuesBanner.jsx";
 import SellerRemittanceData from "./components/Billings/SellerRemittanceDatas.jsx";
 import ManageTickets from "./component/Support/ManageTickets.jsx";
 import RoleList from "./components/Set-up&Mannage/Role/RoleList.jsx";
@@ -316,6 +319,9 @@ function App() {
           )}{" "}
           {/* Pass isAdmin from user */}
           <div className="flex-grow p-2 overflow-hidden">
+            {/* seller panel only (owner or a seller's employee, never an admin page): unpaid wallet dues */}
+            {((isAuthenticated && user && !user.isAdmin) || (employee && employeeSide === "user")) &&
+              !isAdminOnlyPath(location.pathname) && <SellerDuesBanner />}
             <AnimatePresence mode="wait">
               <motion.div
                 key={location.pathname.startsWith('/adminDashboard/tools/notification') || location.pathname.startsWith('/dashboard/settings/notification') ? 'notification-parent' : location.pathname}
@@ -688,6 +694,17 @@ function App() {
                       }
                     />
                   </Route>
+
+                  <Route
+                    path="/finance/wallet-recovery"
+                    element={
+                      isAuthenticated || employeeAuthenticated ? (
+                        <AdminWalletRecovery employee={employee} />
+                      ) : (
+                        <Navigate to="/login" />
+                      )
+                    }
+                  />
 
                   <Route
                     path="/finance/billing"
