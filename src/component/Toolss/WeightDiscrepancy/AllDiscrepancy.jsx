@@ -362,11 +362,14 @@ const AllDiscrepancy = () => {
                           {loading ? "Processing..." : "Accept Discrepancy"}
                         </button>
                       </li>
-                      <li className="px-3 py-2 text-gray-500 hover:bg-brand-secondary/16 cursor-pointer">
-                        <button onClick={(e) => { handleOpenPopup(order.awbNumber, order); e.stopPropagation(); setDropdownOpen(null); }}>
-                          Raise Discrepancy
-                        </button>
-                      </li>
+                      {/* one dispute per discrepancy: after a decline the seller can only accept */}
+                      {order.adminStatus !== "Discrepancy Declined" && (
+                        <li className="px-3 py-2 text-gray-500 hover:bg-brand-secondary/16 cursor-pointer">
+                          <button onClick={(e) => { handleOpenPopup(order.awbNumber, order); e.stopPropagation(); setDropdownOpen(null); }}>
+                            Raise Discrepancy
+                          </button>
+                        </li>
+                      )}
                     </ul>
                   </div>
                 )}
@@ -440,12 +443,15 @@ const AllDiscrepancy = () => {
                           >
                             Accept Discrepancy
                           </li>
-                          <li
-                            className="px-3 py-2 hover:bg-brand-secondary/8 cursor-pointer border-t w-full text-left"
-                            onClick={() => { handleOpenPopup(order.awbNumber, order); setDropdownOpen(null); }}
-                          >
-                            Raise Discrepancy
-                          </li>
+                          {/* one dispute per discrepancy: after a decline the seller can only accept */}
+                          {order.adminStatus !== "Discrepancy Declined" && (
+                            <li
+                              className="px-3 py-2 hover:bg-brand-secondary/8 cursor-pointer border-t w-full text-left"
+                              onClick={() => { handleOpenPopup(order.awbNumber, order); setDropdownOpen(null); }}
+                            >
+                              Raise Discrepancy
+                            </li>
+                          )}
                         </ul>
                       </div>
                     )}

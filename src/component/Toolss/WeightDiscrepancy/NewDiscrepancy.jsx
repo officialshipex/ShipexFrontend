@@ -441,11 +441,14 @@ const NewDiscrepancy = ({ refresh, setRefresh }) => {
                                                 {loading ? "Processing..." : "Accept Discrepancy"}
                                             </button>
                                         </li>
-                                        <li className="px-3 py-2 text-gray-500 hover:bg-brand-secondary/16 cursor-pointer">
-                                            <button onClick={(e) => { handleOpenPopup(order.awbNumber, order); e.stopPropagation(); setDropdownOpen(null) }}>
-                                                Raise Discrepancy
-                                            </button>
-                                        </li>
+                                        {/* one dispute per discrepancy: after a decline the seller can only accept */}
+                                        {order.adminStatus !== "Discrepancy Declined" && (
+                                          <li className="px-3 py-2 text-gray-500 hover:bg-brand-secondary/16 cursor-pointer">
+                                              <button onClick={(e) => { handleOpenPopup(order.awbNumber, order); e.stopPropagation(); setDropdownOpen(null) }}>
+                                                  Raise Discrepancy
+                                              </button>
+                                          </li>
+                                        )}
                                         {order.adminStatus === "Discrepancy Declined" && (
                                             <li className="px-3 py-2 text-gray-500 hover:bg-brand-secondary/16 cursor-pointer">
                                                 <button onClick={(e) => { handleDeclinedPopup(order.awbNumber, order.discrepancyDeclinedReason); e.stopPropagation(); setDropdownOpen(null) }}>
@@ -530,15 +533,18 @@ const NewDiscrepancy = ({ refresh, setRefresh }) => {
                                                 >
                                                     Accept Discrepancy
                                                 </li>
-                                                <li
-                                                    className="px-3 py-2 hover:bg-brand-secondary/8 cursor-pointer border-t"
-                                                    onClick={() => {
-                                                        handleOpenPopup(order.awbNumber, order);
-                                                        setDropdownOpen(null);
-                                                    }}
-                                                >
-                                                    Raise Discrepancy
-                                                </li>
+                                                {/* one dispute per discrepancy: after a decline the seller can only accept */}
+                                                {order.adminStatus !== "Discrepancy Declined" && (
+                                                  <li
+                                                      className="px-3 py-2 hover:bg-brand-secondary/8 cursor-pointer border-t"
+                                                      onClick={() => {
+                                                          handleOpenPopup(order.awbNumber, order);
+                                                          setDropdownOpen(null);
+                                                      }}
+                                                  >
+                                                      Raise Discrepancy
+                                                  </li>
+                                                )}
                                             </ul>
                                         </div>
                                     )}
