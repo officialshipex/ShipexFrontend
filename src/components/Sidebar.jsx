@@ -203,8 +203,7 @@ const ADMIN_MENU = [
         ],
       },
       { name: "Billing", path: "/finance/billing", perms: [["finance", "Billing"]] },
-      // only while the backend has Wallet Recovery switched on (WALLET_RECOVERY_ENABLED=true)
-      { name: "Wallet Recovery", path: "/finance/wallet-recovery", perms: [["finance", "Wallet Recovery"]], needsWalletRecovery: true },
+      { name: "Wallet Recovery", path: "/finance/wallet-recovery", perms: [["finance", "Wallet Recovery"]] },
     ],
   },
   {
@@ -276,7 +275,7 @@ const USER_MENU = [
 
 // Menu for the current session. Owners get every item; employees get the same menu, with the
 // items they hold no permission for marked `locked` (they stay visible, a click shows a popup).
-const buildMenu = (panel, employee, kycReviewVisible, walletRecoveryOn) => {
+const buildMenu = (panel, employee, kycReviewVisible) => {
   const isEmployee = !!employee;
   const rights = employee?.accessRights;
   const lockedFor = (perms) => isEmployee && !!perms && !can(rights, panel, perms, "view");
@@ -288,7 +287,6 @@ const buildMenu = (panel, employee, kycReviewVisible, walletRecoveryOn) => {
           .filter((sub) => !(isEmployee && sub.ownerOnly))
           // KYC Review only while the company offers manual KYC (or manual requests still exist)
           .filter((sub) => !sub.needsKycReview || kycReviewVisible)
-          .filter((sub) => !sub.needsWalletRecovery || walletRecoveryOn)
           .map((sub) => ({
             ...sub,
             name: isEmployee && sub.employeeName ? sub.employeeName : sub.name,
@@ -363,21 +361,9 @@ const Sidebar = ({ isAdmin = false, adminTab = false, employee = null }) => {
     return () => { cancelled = true; };
   }, [panel]);
 
-  // Wallet Recovery: shown only while the backend has it switched on (GET /wallet-recovery/status)
-  const [walletRecoveryOn, setWalletRecoveryOn] = useState(false);
-  useEffect(() => {
-    if (panel !== "admin") return undefined;
-    let cancelled = false;
-    axios
-      .get(`${process.env.REACT_APP_BACKEND_URL}/wallet-recovery/status`, { headers: { Authorization: `Bearer ${Cookies.get("session")}` } })
-      .then((res) => { if (!cancelled) setWalletRecoveryOn(res.data?.data?.enabled === true); })
-      .catch(() => { if (!cancelled) setWalletRecoveryOn(false); });
-    return () => { cancelled = true; };
-  }, [panel]);
-
   const filteredSidebarItems = useMemo(
-    () => buildMenu(panel, employee, kycReviewVisible, walletRecoveryOn),
-    [panel, employee, kycReviewVisible, walletRecoveryOn]
+    () => buildMenu(panel, employee, kycReviewVisible),
+    [panel, employee, kycReviewVisible]
   );
 
   const toggleSidebar = () => {
