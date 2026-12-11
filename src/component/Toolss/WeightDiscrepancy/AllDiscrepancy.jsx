@@ -19,10 +19,13 @@ import DateFilter from "../../../filter/DateFilter";
 import DiscrepancyFilterPanel from "../../../Common/DiscrepancyFilterPanel";
 import { getCarrierLogo } from "../../../Common/getCarrierLogo";
 import UploadImageModal from "./UploadImageModal";
+import DeclinedReasonPopup from "./DeclinedReasonPopup";
 import NotFound from "../../../assets/nodatafound.png";
 
 const AllDiscrepancy = () => {
   const [orders, setOrders] = useState([]);
+  // Declined dispute: closed + charged; seller can still read the reason
+  const [declinedView, setDeclinedView] = useState(null);
   const [selectedOrders, setSelectedOrders] = useState([]);
   const [searchBy, setSearchBy] = useState("awbNumber");
   const [inputValue, setInputValue] = useState("");
@@ -374,6 +377,8 @@ const AllDiscrepancy = () => {
                   </div>
                 )}
               </>
+            ) : order.adminStatus === "Discrepancy Declined" ? (
+              <button type="button" onClick={(e) => { e.stopPropagation(); setDeclinedView({ awb: order.awbNumber, reason: order.discrepancyDeclinedReason }) }} className="text-[11px] font-[600] text-red-600 underline">View decline reason</button>
             ) : (
               <span className="text-gray-400 font-bold">-</span>
             )
@@ -428,7 +433,7 @@ const AllDiscrepancy = () => {
               handleCopyAwb={handleCopyAwb}
               copiedAwb={copiedAwb}
               renderActions={(order, index) => (
-                order.status?.toLowerCase() === "new" && (
+                order.status?.toLowerCase() === "new" ? (
                   <>
                     <button onClick={() => toggleDropdown(index)}>
                       <FiMoreHorizontal size={18} className="text-gray-600" />
@@ -456,11 +461,22 @@ const AllDiscrepancy = () => {
                       </div>
                     )}
                   </>
-                )
+                ) : order.adminStatus === "Discrepancy Declined" ? (
+                  <button type="button" onClick={(e) => { e.stopPropagation(); setDeclinedView({ awb: order.awbNumber, reason: order.discrepancyDeclinedReason }) }} className="text-[11px] font-[600] text-red-600 underline">View decline reason</button>
+                ) : null
               )}
             />
           </div>
         </div>
+
+        {declinedView && (
+          <DeclinedReasonPopup
+            isOpen
+            onClose={() => setDeclinedView(null)}
+            awbNumber={declinedView.awb}
+            declinedReason={declinedView.reason}
+          />
+        )}
 
         {/* Filter Panel */}
         <DiscrepancyFilterPanel
