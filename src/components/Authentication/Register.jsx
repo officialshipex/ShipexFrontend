@@ -8,7 +8,7 @@ import { useBranding } from "../../context/BrandingContext";
 import { policyLinks } from "../Policies/PolicyPage";
 import illustrationimage from "../../assets/Login.png";
 import { Notification } from "../../Notification";
-import { useRegisterOtp, RegisterOtpFormBar } from "./RegisterOtpStep";
+import { useRegisterOtp, RegisterOtpFormBar, companyHeaders } from "./RegisterOtpStep";
 
 export default function Signup({ setIsAuthenticated }) {
   const { companyDisplayName, isDefaultCompany } = useBranding();
@@ -96,7 +96,7 @@ export default function Signup({ setIsAuthenticated }) {
         `${REACT_APP_BACKEND_URL}/external/register`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...companyHeaders() },
           body: JSON.stringify({
             ...otpTokens,
             fullname: formData.fullName,

@@ -15,10 +15,19 @@ const API = process.env.REACT_APP_BACKEND_URL;
 const normEmail = (v) => String(v || "").trim().toLowerCase();
 const normPhone = (v) => String(v || "").replace(/\D/g, "").slice(-10);
 
+// Local testing picks the company with localStorage dev_tenant_key (axiosInterceptor adds it to axios calls). These
+// are plain fetch calls, so they add it themselves — without it localhost was answered as Shipex (OTP on) while
+// testing another company. On the live domains it is never set: the domain picks the company.
+export function companyHeaders() {
+  let key = "";
+  try { key = localStorage.getItem("dev_tenant_key") || localStorage.getItem("dev_tenant") || ""; } catch { /* no storage */ }
+  return key ? { "x-tenant-key": key } : {};
+}
+
 async function call(path, body) {
   const res = await fetch(`${API}${path}`, {
     method: body ? "POST" : "GET",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...companyHeaders() },
     body: body ? JSON.stringify(body) : undefined,
   });
   let data = {};
