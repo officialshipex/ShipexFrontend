@@ -9,8 +9,8 @@ import { FiCreditCard, FiArrowLeft, FiActivity } from "react-icons/fi";
 import { useBranding } from "../context/BrandingContext";
 import { money2 } from "../utils/money";
 
-// Smallest wallet recharge allowed (was ₹1000). The backend sets no minimum of its own.
-const MIN_RECHARGE = 1;
+// Smallest wallet recharge allowed. The backend sets no minimum of its own.
+const MIN_RECHARGE = 1000;
 
 const RechargeWallet = () => {
   // Razorpay's checkout renders in its own overlay/iframe and reads this as a real color
