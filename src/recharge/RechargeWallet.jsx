@@ -9,6 +9,9 @@ import { FiCreditCard, FiArrowLeft, FiActivity } from "react-icons/fi";
 import { useBranding } from "../context/BrandingContext";
 import { money2 } from "../utils/money";
 
+// Smallest wallet recharge allowed (was ₹1000). The backend sets no minimum of its own.
+const MIN_RECHARGE = 1;
+
 const RechargeWallet = () => {
   // Razorpay's checkout renders in its own overlay/iframe and reads this as a real color
   // value at call time -- it does not see our page's CSS, so a CSS var string would not
@@ -123,8 +126,8 @@ const RechargeWallet = () => {
 
   const handlePayment = async () => {
     const numericAmount = Number(amount);
-    if (numericAmount < 1000) {
-      Notification("Minimum amount should be 1000", "warning");
+    if (!(numericAmount >= MIN_RECHARGE)) {
+      Notification(`Minimum amount should be ₹${MIN_RECHARGE}`, "warning");
       return;
     }
     if (paying) return;
@@ -264,14 +267,14 @@ const RechargeWallet = () => {
               <input
                 type="number"
                 className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg sm:text-[14px] text-[12px] font-bold text-gray-700 focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-green-50 transition-all placeholder-gray-300"
-                min={1000}
+                min={MIN_RECHARGE}
                 value={amount}
                 onChange={(e) => handleAmountChange(e.target.value)}
                 placeholder="1000"
               />
             </div>
-            <p className={`text-[10px] flex items-center gap-1 ${Number(amount) < 1000 ? "text-red-500" : "text-gray-400"}`}>
-              {Number(amount) < 1000 && <FiActivity />} Minimum amount required is ₹ 1000
+            <p className={`text-[10px] flex items-center gap-1 ${!(Number(amount) >= MIN_RECHARGE) ? "text-red-500" : "text-gray-400"}`}>
+              {!(Number(amount) >= MIN_RECHARGE) && <FiActivity />} Minimum amount required is ₹ {MIN_RECHARGE}
             </p>
           </div>
 
@@ -295,8 +298,8 @@ const RechargeWallet = () => {
           <div className="pt-4 space-y-2">
             <button
               onClick={handlePayment}
-              disabled={Number(amount) < 1000 || paying}
-              className={`w-full py-2 rounded-lg font-bold sm:text-[12px] text-[10px] text-white shadow-sm transition-all duration-300 transform active:scale-95 ${Number(amount) < 1000 || paying
+              disabled={!(Number(amount) >= MIN_RECHARGE) || paying}
+              className={`w-full py-2 rounded-lg font-bold sm:text-[12px] text-[10px] text-white shadow-sm transition-all duration-300 transform active:scale-95 ${!(Number(amount) >= MIN_RECHARGE) || paying
                 ? "bg-gray-300 cursor-not-allowed shadow-none"
                 : "bg-brand-primary hover:bg-[#0aa66d] hover:shadow-xl shadow-green-200"
                 }`}
