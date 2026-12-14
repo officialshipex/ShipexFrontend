@@ -4,6 +4,7 @@ import { FiCopy, FiCheck } from "react-icons/fi";
 import { getCarrierLogo } from "../../../Common/getCarrierLogo";
 import ThreeDotLoader from "../../../Loader";
 import NoDataFound from "../../../Common/NoDataFound";
+import SameProductNote from "./SameProductNote";
 import { disputeTimeLeft } from "../../../Common/weightDispute";
 
 const SharedWeightDiscrepancyCard = ({
@@ -136,6 +137,7 @@ const SharedWeightDiscrepancyCard = ({
                                                 )}
                                             </button>
                                         </div>
+                                        <SameProductNote order={order} />
                                     </div>
                                 </div>
 
