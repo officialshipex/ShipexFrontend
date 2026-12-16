@@ -13,6 +13,7 @@ import GstDetailsEditModal from "./GstDetailsEditModal";
 import SellerDetailsEditModal from "./SellerDetailsEditModal";
 import { Notification } from "../../Notification";
 import { TwoFactorAdminCard } from "../../component/All setting/TwoFactor";
+import WebhookHistoryPushCard from "./WebhookHistoryPushCard";
 import { useBranding } from "../../context/BrandingContext";
 import UpdateRateCardPopup from "./UpdateRateCardPopup";
 import EarlyCODModal from "../Billings/EarlyCodPopup";
@@ -1432,6 +1433,7 @@ export default function ProfileCard() {
 
             <div className="pb-2">{renderTabContent()}</div>
             {!!admin && twoFactorEnabled && id && <div className="pb-2"><TwoFactorAdminCard userId={id} /></div>}
+            {!!admin && id && <div className="pb-2"><WebhookHistoryPushCard userId={id} /></div>}
           </div>
         </>
       )}
