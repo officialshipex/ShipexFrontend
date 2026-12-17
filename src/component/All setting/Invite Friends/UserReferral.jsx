@@ -1,3 +1,4 @@
+import { appConfirm } from "../../../Common/AppDialog";
 import React, { useState, useEffect, useRef } from "react";
 import { FiCopy, FiCheck } from "react-icons/fi";
 import axios from "axios";
@@ -143,7 +144,7 @@ const Referral = () => {
       return;
     }
 
-    if (!window.confirm(`Are you sure you want to transfer ₹${amount.toFixed(2)} to your wallet?`)) {
+    if (!await appConfirm(`Are you sure you want to transfer ₹${amount.toFixed(2)} to your wallet?`)) {
       return;
     }
 

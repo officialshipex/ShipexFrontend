@@ -1,3 +1,4 @@
+import { appConfirm } from "../../Common/AppDialog";
 import axios from "axios";
 import React, { useEffect, useState, useRef } from "react";
 import { FaCalendarAlt, FaWallet, FaRupeeSign, FaFilter, FaBars, FaBook, FaUndo, FaBookOpen } from "react-icons/fa";
@@ -186,7 +187,7 @@ const Passbooks = () => {
 
   const handleReverse = async (transaction) => {
     if (
-      window.confirm(
+      await appConfirm(
         `Are you sure you want to reverse ₹${money2(transaction.amount)} for ${transaction.user.name}?`
       )
     ) {

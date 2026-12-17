@@ -1,3 +1,4 @@
+import { appConfirm } from "../../Common/AppDialog";
 import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
@@ -59,7 +60,7 @@ const BankHolidaysModal = ({ onClose }) => {
   };
 
   const remove = async (h) => {
-    if (!h._id || !window.confirm(`Remove ${h.name} (${fmt(h.date)})? COD will be remitted on that day if it is a remittance day.`)) return;
+    if (!h._id || !await appConfirm(`Remove ${h.name} (${fmt(h.date)})? COD will be remitted on that day if it is a remittance day.`)) return;
     try {
       await axios.delete(`${REACT_APP_BACKEND_URL}/cod/bank-holidays/${h._id}`, { headers });
       await load(year);

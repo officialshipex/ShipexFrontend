@@ -1,3 +1,4 @@
+import { appConfirm } from "../../Common/AppDialog";
 import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { FiChevronDown, FiSearch } from "react-icons/fi";
@@ -233,7 +234,7 @@ export default function CostingRateCard() {
 
   // ── Delete ────────────────────────────────────────────────────────────
   const handleDelete = async (id) => {
-    if (!window.confirm("Delete this costing rate card?")) return;
+    if (!await appConfirm("Delete this costing rate card?")) return;
     setIsLoading(true);
     try {
       await axios.delete(`${REACT_APP_BACKEND_URL}/costingRate/delete/${id}`);

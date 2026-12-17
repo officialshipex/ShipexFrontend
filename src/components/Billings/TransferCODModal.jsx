@@ -1,3 +1,4 @@
+import { appConfirm } from "../../Common/AppDialog";
 import React, { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
@@ -5,6 +6,7 @@ import Cookies from "js-cookie";
 import { Notification } from "../../Notification";
 import { Wallet, Lock } from "lucide-react";
 import { CodAdjustmentBadge } from "./CodAdjustments";
+import { utrFormatError, normalizeUtr, maskAccount } from "../../utils/utr";
 
 
 const TranseferCODModal = ({ id, onClose, selectedRemittanceIds = [] }) => {
@@ -273,13 +275,26 @@ const TranseferCODModal = ({ id, onClose, selectedRemittanceIds = [] }) => {
   // SUBMIT HANDLER (UTR optional when payable = 0)
   // ======================================================================
   const handleSubmit = async () => {
-    if (payableInfo.payableTotal > 0 && !utr.trim()) {
-      Notification("Please enter UTR", "info");
-      return;
+    if (loading) return;
+    if (payableInfo.payableTotal > 0) {
+      const utrError = utrFormatError(utr);
+      if (utrError) {
+        Notification(utrError, "error");
+        return;
+      }
+      // the last look before money is recorded as paid: this UTR must be the transfer to THIS account
+      const ok = await appConfirm(
+        `Mark ₹${payableInfo.payableTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })} as PAID with UTR ${normalizeUtr(utr)}?\n\n` +
+        `To: ${bankDetails?.nameAtBank || "—"}\nAccount: ${maskAccount(bankDetails?.accountNumber) || "—"}  IFSC: ${bankDetails?.ifsc || "—"}\n` +
+        `Remittances: ${payableInfo.payableIds.join(", ")}\n\n` +
+        "Check on the bank statement that this UTR is the transfer of this amount to this account, and that it was not returned.",
+        { title: "Confirm COD payment", confirmText: "Yes, mark Paid" }
+      );
+      if (!ok) return;
     }
 
     const payload = {
-      utr: utr || null,
+      utr: payableInfo.payableTotal > 0 ? normalizeUtr(utr) : (utr || null),
       selectedRemittanceIds: remittanceEntries.map((r) =>
         String(r.remittanceId || r._id)
       ),

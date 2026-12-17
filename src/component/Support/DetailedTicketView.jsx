@@ -1,3 +1,4 @@
+import { appConfirm } from "../../Common/AppDialog";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { IoArrowBack } from "react-icons/io5";
@@ -130,7 +131,7 @@ const DetailedTicketView = ({ ticket: initialTicket, onClose, onTicketUpdated, o
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Delete ticket ${ticketNumber}? It will disappear for the seller too.`)) return;
+    if (!await appConfirm(`Delete ticket ${ticketNumber}? It will disappear for the seller too.`)) return;
     setBusy(true);
     try {
       await axios.put(`${REACT_APP_BACKEND_URL}/support/${_id}/status`, { status: "deleted" }, { headers: authHeaders() });

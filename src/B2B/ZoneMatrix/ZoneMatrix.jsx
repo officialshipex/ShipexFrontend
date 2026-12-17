@@ -1,3 +1,4 @@
+import { appConfirm } from "../../Common/AppDialog";
 import { useEffect, useRef, useState } from "react";
 import {
   getZones,
@@ -230,7 +231,7 @@ export default function ZoneAdmin() {
       Notification(`Assign another zone matrix to ${current.couriers.map((c) => c.courierName).join(", ")} first`, "info");
       return;
     }
-    if (!window.confirm(`Delete the zone matrix "${current.name}" and all its zones?`)) return;
+    if (!await appConfirm(`Delete the zone matrix "${current.name}" and all its zones?`)) return;
     try {
       await deleteMatrix(current._id);
       Notification(`Zone matrix "${current.name}" deleted`, "success");

@@ -1,3 +1,4 @@
+import { appConfirm } from "../../../Common/AppDialog";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
@@ -239,7 +240,7 @@ export function ReferralPlansModal({ onClose }) {
   }, [reload]);
   const def = plans?.find((p) => p.isDefault);
   const remove = async (p) => {
-    if (!window.confirm(`Delete "${p.name}"? Its referrers go back to the default plan.`)) return;
+    if (!await appConfirm(`Delete "${p.name}"? Its referrers go back to the default plan.`)) return;
     try {
       const { data } = await axios.delete(`${REACT_APP_BACKEND_URL}/referral/plans/${p._id}`, auth());
       Notification(data?.message || "Plan deleted", "success");

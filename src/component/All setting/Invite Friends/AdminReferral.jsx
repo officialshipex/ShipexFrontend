@@ -1,3 +1,4 @@
+import { appAlert, appConfirm } from "../../../Common/AppDialog";
 import React, { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
@@ -133,11 +134,11 @@ const AdminReferral = () => {
     if (!selectedUser || !transferAmount || transferAmount <= 0) return;
 
     if (transferAmount > (userStats?.remaining || 0)) {
-      alert("Insufficient referral balance for this user.");
+      appAlert("Insufficient referral balance for this user.");
       return;
     }
 
-    if (!window.confirm(`Transfer ₹${money2(transferAmount)} to ${selectedUser.fullname}'s wallet?`)) return;
+    if (!await appConfirm(`Transfer ₹${money2(transferAmount)} to ${selectedUser.fullname}'s wallet?`)) return;
 
     try {
       setIsProcessing(true);
@@ -148,14 +149,14 @@ const AdminReferral = () => {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (data.success) {
-        alert(data.message);
+        appAlert(data.message);
         setIsTransferModalOpen(false);
         setSelectedUser(null);
         setTransferAmount("");
         fetchReferralStats();
       }
     } catch (err) {
-      alert(err.response?.data?.message || "Transfer failed");
+      appAlert(err.response?.data?.message || "Transfer failed");
     } finally {
       setIsProcessing(false);
     }

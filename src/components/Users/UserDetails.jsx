@@ -1,3 +1,4 @@
+import { appConfirm } from "../../Common/AppDialog";
 import React, { useEffect, useState } from "react";
 import { ChevronRight, Edit2, Eye, EyeOff, BadgeCheck } from "lucide-react";
 import avatar from "../../assets/avatar.png";
@@ -233,7 +234,7 @@ export default function ProfileCard() {
   };
 
   const handleDeleteRateCard = async (rateId) => {
-    if (window.confirm("Are you sure you want to delete this rate card?")) {
+    if (await appConfirm("Are you sure you want to delete this rate card?")) {
       try {
         await axios.delete(`${REACT_APP_BACKEND_URL}/saveRate/deleteRateCard/${rateId}`, {
           data: { userId: id },

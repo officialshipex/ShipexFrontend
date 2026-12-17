@@ -1,3 +1,4 @@
+import { appConfirm } from "../../../Common/AppDialog";
 import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
@@ -98,7 +99,7 @@ const ManageWebhooks = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this webhook?")) return;
+    if (!await appConfirm("Are you sure you want to delete this webhook?")) return;
     try {
       const res = await axios.delete(`${BACKEND_URL}/webhook/manage/${id}`, {
         headers: { Authorization: `Bearer ${Cookies.get("session")}` },

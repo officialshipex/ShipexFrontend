@@ -1,3 +1,4 @@
+import { appAlert } from '../Common/AppDialog';
 import React from 'react';
 import PropTypes from 'prop-types';
 import axios from 'axios';
@@ -34,7 +35,7 @@ function Documents(props) {
                 setVerificationState(prev => ({ ...prev, isPanVerified: true }));
                 //   alert("PAN verified successfully!");
             } else {
-                alert(response?.data?.message || "PAN verification failed!");
+                appAlert(response?.data?.message || "PAN verification failed!");
             }
         } catch (error) {
             console.log("Error verifying PAN", error);

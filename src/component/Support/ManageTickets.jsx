@@ -1,3 +1,4 @@
+import { appConfirm } from "../../Common/AppDialog";
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import EmployeeAuthModal from "../../employeeAuth/EmployeeAuthModal";
@@ -192,7 +193,7 @@ const ManageTickets = ({ isSidebarAdmin }) => {
   };
 
   const handleDeleteTicket = async (ticketId) => {
-    if (!window.confirm("Delete this ticket? It will disappear for the seller too.")) return;
+    if (!await appConfirm("Delete this ticket? It will disappear for the seller too.")) return;
     try {
       await axios.put(
         `${REACT_APP_BACKEND_URL}/support/${ticketId}/status`,

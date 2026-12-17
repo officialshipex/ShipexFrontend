@@ -1,3 +1,4 @@
+import { appAlert, appConfirm } from "../../../Common/AppDialog";
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { Listbox } from "@headlessui/react";
@@ -136,7 +137,7 @@ function AllocateRoles() {
 
   const handleSave = async () => {
     if (!selectedSeller || !selectedExecutive) {
-      alert("Please select both seller and sales executive.");
+      appAlert("Please select both seller and sales executive.");
       return;
     }
     try {
@@ -155,12 +156,12 @@ function AllocateRoles() {
         { headers: { authorization: `Bearer ${token}` } }
       );
       if (res.data.success) {
-        alert("Allocation saved!");
+        appAlert("Allocation saved!");
         // Optionally refresh allocations table
         fetchAllocations();
       }
     } catch (err) {
-      alert("Failed to save allocation.");
+      appAlert("Failed to save allocation.");
     }
   };
   useEffect(() => {
@@ -180,7 +181,7 @@ function AllocateRoles() {
   }, [actionDropdownOpen]);
 
   const handleDeleteAllocation = async (allocationId) => {
-    if (!window.confirm("Are you sure you want to delete this allocation?"))
+    if (!await appConfirm("Are you sure you want to delete this allocation?"))
       return;
     try {
       const token = Cookies.get("session");
@@ -191,7 +192,7 @@ function AllocateRoles() {
       setActionDropdownOpen(null);
       fetchAllocations();
     } catch (err) {
-      alert("Failed to delete allocation.");
+      appAlert("Failed to delete allocation.");
     }
   };
 

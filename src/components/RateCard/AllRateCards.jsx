@@ -1,3 +1,4 @@
+import { appAlert, appConfirm } from "../../Common/AppDialog";
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
@@ -64,7 +65,7 @@ const RateCard = ({ isSidebarAdmin }) => {
 
   const handleSetDefaultPlan = async (plan) => {
     if (!plan || plan === defaultPlan || settingDefault) return;
-    if (!window.confirm(`Give every newly registered seller the "${plan}" plan?\n\nExisting sellers keep their current plans.`)) return;
+    if (!await appConfirm(`Give every newly registered seller the "${plan}" plan?\n\nExisting sellers keep their current plans.`)) return;
     setSettingDefault(true);
     try {
       const res = await axios.post(
@@ -96,13 +97,13 @@ const RateCard = ({ isSidebarAdmin }) => {
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to delete this ratecard?")) {
+    if (await appConfirm("Are you sure you want to delete this ratecard?")) {
       setIsLoading(true);
       try {
         await axios.delete(`${REACT_APP_BACKEND_URL}/saveRate/deleteRateCard/${id}`);
         await refreshRates();
       } catch (error) {
-        alert("Failed to delete ratecard.");
+        appAlert("Failed to delete ratecard.");
       }
       setIsLoading(false);
     }

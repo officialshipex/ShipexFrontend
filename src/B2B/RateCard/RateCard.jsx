@@ -1,3 +1,4 @@
+import { appConfirm } from "../../Common/AppDialog";
 import { useEffect, useState } from "react";
 import {
   getMeta,
@@ -68,7 +69,7 @@ export default function RateCardAdmin() {
   useEffect(() => { loadDefaultPlan(); }, [reloadKey, isPlanNameAdd]); // eslint-disable-line react-hooks/exhaustive-deps
   const handleSetDefaultPlan = async (plan) => {
     if (!plan || plan === defaultPlan || settingDefault) return;
-    if (!window.confirm(`Give every newly registered seller the "${plan}" B2B plan?\n\nExisting sellers keep their current plans.`)) return;
+    if (!await appConfirm(`Give every newly registered seller the "${plan}" B2B plan?\n\nExisting sellers keep their current plans.`)) return;
     setSettingDefault(true);
     try {
       const res = await setB2BDefaultPlan(plan);

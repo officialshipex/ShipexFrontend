@@ -1,3 +1,4 @@
+import { appConfirm } from '../../../Common/AppDialog';
 import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
@@ -127,7 +128,7 @@ const Announcement = () => {
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to delete this announcement?")) {
+    if (await appConfirm("Are you sure you want to delete this announcement?")) {
       try {
         const { data } = await axios.delete(`${REACT_APP_BACKEND_URL}/announcement/delete/${id}`, {
           headers: { Authorization: `Bearer ${token}` }

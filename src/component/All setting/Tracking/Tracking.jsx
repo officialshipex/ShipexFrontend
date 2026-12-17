@@ -1,3 +1,4 @@
+import { appAlert } from "../../../Common/AppDialog";
 
 import React, { useState, useMemo } from "react";
 import { useParams } from "react-router-dom";
@@ -479,7 +480,7 @@ function TrackingCard({ trackingAwb, statusSteps, CopyableText }) {
                   {/* Timeline & Dot */}
                   <div className="flex flex-col items-center pt-1 w-[20px]">
                     <button
-                      onClick={() => alert(`Clicked on step: ${item.Instructions}`)}
+                      onClick={() => appAlert(`Clicked on step: ${item.Instructions}`)}
                       className={`w-3 h-3 rounded-full border-2 transition-all duration-300
                   ${showCancelledRed
                           ? "bg-red-600 border-red-600"

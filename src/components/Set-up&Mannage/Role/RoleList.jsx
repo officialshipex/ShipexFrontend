@@ -1,3 +1,4 @@
+import { appConfirm } from '../../../Common/AppDialog';
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Pencil, Trash2 } from 'lucide-react';
@@ -106,7 +107,7 @@ const RoleList = ({ isSidebarAdmin, panel = 'admin' }) => {
     };
 
     const handleDelete = async (role) => {
-        if (!window.confirm(`Delete ${role.fullName}? They will immediately lose access.`)) return;
+        if (!await appConfirm(`Delete ${role.fullName}? They will immediately lose access.`)) return;
         setBusyId(role._id);
         try {
             await axios.delete(`${REACT_APP_BACKEND_URL}/staffRole/deleteRole/${role._id}`, {
