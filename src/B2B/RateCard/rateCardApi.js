@@ -25,6 +25,21 @@ export const downloadRateTemplate = (planId, courierId) =>
     params: { ...(planId ? { planId } : {}), ...(courierId ? { courierId } : {}) },
     responseType: "blob",
   });
+// Overhead charges (Excel) per courier provider + plan: saved on every card of the provider's services in the plan,
+// and kept for the provider's services added later
+export const downloadOverheadTemplate = (provider, planId) =>
+  axios.get(`${BASE}/overheadTemplate`, { params: { provider, planId }, responseType: "blob" });
+// dryRun: check only, nothing saved -> { preview, provider, planName, cards[], noCard[] } for the confirm popup
+export const uploadOverheadFile = (file, provider, planId, dryRun = false) => {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("provider", provider);
+  form.append("planId", planId);
+  if (dryRun) form.append("dryRun", "1");
+  return axios.post(`${BASE}/uploadOverheads`, form, { headers: { "Content-Type": "multipart/form-data" } });
+};
+// what a card's overhead charges can be copied from: { preset (the provider's uploaded charges) | null, cards[] }
+export const getOverheadSources = (planId, courierId) => axios.get(`${BASE}/overheadSources`, { params: { planId, courierId } });
 export const uploadRateFile = (file) => {
   const form = new FormData();
   form.append("file", file);

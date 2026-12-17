@@ -8,9 +8,11 @@ import {
   deleteRateCard,
   getB2BPlanNames,
   setB2BDefaultPlan,
+  getOverheadSources,
 } from "./rateCardApi";
-import { FiEdit, FiTrash2, FiPlus, FiUpload } from "react-icons/fi";
+import { FiEdit, FiTrash2, FiPlus, FiUpload, FiFileText, FiCopy } from "react-icons/fi";
 import UploadRatesModal from "./UploadRatesModal";
+import OverheadExcelModal from "./OverheadExcelModal";
 import Loader from "../../Loader";
 import { Notification } from "../../Notification";
 import CustomDropdown from "./CustomDropdown";
@@ -51,6 +53,13 @@ export default function RateCardAdmin() {
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0); // bumped after an upload so the shown card is fetched again
   const [uploadSaved, setUploadSaved] = useState(false);
+  const [isOverheadExcelOpen, setIsOverheadExcelOpen] = useState(false);
+  // while creating / editing: what the overhead charges can be copied from (the provider's uploaded charges for the
+  // plan, and the other services' cards in the plan); a NEW card of a provider with uploaded charges starts with them
+  const [ohSources, setOhSources] = useState(null);
+  const [copiedFrom, setCopiedFrom] = useState("");
+  const [ohKey, setOhKey] = useState(0); // remounts the overhead inputs after a copy (they keep their own typing)
+  const [cardTick, setCardTick] = useState(0); // bumped on every card load, so the sources are fetched after it
 
   const openPlanForm = () => setIsAddPlanModalOpen(true);
 
@@ -177,6 +186,8 @@ export default function RateCardAdmin() {
           setMatrix(buildEmptyMatrix(zonesFor(meta, selectedCourier)));
           setMode("create");
         }
+        setCopiedFrom("");
+        setCardTick((t) => t + 1);
       } catch(error) {
         console.log("error", error);
         Notification("Failed to load rate card", "error");
@@ -187,6 +198,34 @@ export default function RateCardAdmin() {
 
     loadRateCard();
   }, [selectedCourier, selectedPlan, meta, reloadKey]);
+
+  useEffect(() => {
+    if (mode === "view" || !selectedCourier || !selectedPlan) { setOhSources(null); return; }
+    let alive = true;
+    getOverheadSources(selectedPlan, selectedCourier)
+      .then((res) => {
+        if (!alive) return;
+        const d = res.data || {};
+        setOhSources({ preset: d.preset || null, cards: d.cards || [] });
+        if (mode === "create" && d.preset?.overheadCharges) {
+          showOverheads(withMinFreightMoved({ ...defaultOverheadCharges, ...d.preset.overheadCharges }));
+          setCopiedFrom(`${d.preset.provider}'s uploaded charges (${d.preset.planName})`);
+          setOhKey((k) => k + 1);
+        }
+      })
+      .catch(() => { if (alive) setOhSources(null); });
+    return () => { alive = false; };
+  }, [mode, cardTick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const copyOverheadsFrom = (value) => {
+    if (!ohSources || !value) return;
+    const src = value === "preset" ? ohSources.preset : ohSources.cards.find((c) => c.serviceId === value);
+    if (!src) return;
+    showOverheads(withMinFreightMoved({ ...defaultOverheadCharges, ...(src.overheadCharges || {}) }));
+    setCopiedFrom(value === "preset" ? `${src.provider}'s uploaded charges (${src.planName})` : src.serviceName);
+    setOhKey((k) => k + 1);
+    Notification("Overhead charges copied — check them, then Save.", "success");
+  };
 
   /* ================= MATRIX HELPERS ================= */
   const buildEmptyMatrix = (zones) =>
@@ -408,6 +447,17 @@ export default function RateCardAdmin() {
             </button>
           )}
 
+          {mode !== "edit" && (
+            <button
+              onClick={() => setIsOverheadExcelOpen(true)}
+              title="Download / upload the overhead charges of a courier provider as Excel"
+              className="border border-brand-primary text-brand-primary bg-white px-3 py-2 text-[12px] font-[600] rounded-lg flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              <FiFileText className="text-[14px]" />
+              <span>Overhead Excel</span>
+            </button>
+          )}
+
           <button
             className={`bg-brand-primary font-[600] text-[10px] sm:w-auto w-full h-9 sm:text-[12px] text-white px-3 py-2 rounded-lg`}
             onClick={openPlanForm}
@@ -535,8 +585,33 @@ export default function RateCardAdmin() {
 
       </div>
 
+      {mode !== "view" && ohSources && (ohSources.preset || ohSources.cards.length > 0) && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2">
+          <FiCopy className="text-brand-primary" />
+          <span className="text-[12px] font-[600] text-gray-700">Copy overhead charges from</span>
+          <select
+            value=""
+            onChange={(e) => copyOverheadsFrom(e.target.value)}
+            aria-label="Copy overhead charges from"
+            className="border px-2 py-1.5 rounded-lg text-[12px] font-[600] text-gray-600 bg-white focus:outline-brand-primary"
+          >
+            <option value="">Choose…</option>
+            {ohSources.preset && <option value="preset">★ {ohSources.preset.provider} — uploaded charges</option>}
+            {ohSources.cards.map((c) => (
+              <option key={c.serviceId} value={c.serviceId}>{c.serviceName}{c.provider ? ` (${c.provider})` : ""}</option>
+            ))}
+          </select>
+          {copiedFrom && (
+            <span className="text-[11.5px] text-green-700">
+              Filled from <b>{copiedFrom}</b> — check, then Save.
+            </span>
+          )}
+        </div>
+      )}
+
       {overheadCharges && (
         <OverheadCharges
+          key={ohKey}
           data={overheadCharges}
           mode={mode}
           onChange={setOverheadCharges}
@@ -566,6 +641,21 @@ export default function RateCardAdmin() {
         planId={selectedPlan}
         planName={planOptions.find((p) => p.value === selectedPlan)?.label}
         couriers={meta.courierAccounts || []}
+        onDone={() => setUploadSaved(true)}
+      />
+
+      <OverheadExcelModal
+        key={`oh-${selectedPlan}-${selectedCourier}`}
+        isOpen={isOverheadExcelOpen}
+        onClose={() => {
+          setIsOverheadExcelOpen(false);
+          // like Upload Rates: refresh once the window is closed (the full-page loader would close it)
+          if (uploadSaved) { setUploadSaved(false); setReloadKey((k) => k + 1); }
+        }}
+        providers={[...new Set((meta.couriers || []).map((c) => c.provider).filter(Boolean))].sort()}
+        plans={meta.plans || []}
+        initialProvider={meta.couriers.find((c) => c._id === selectedCourier)?.provider || ""}
+        initialPlanId={selectedPlan}
         onDone={() => setUploadSaved(true)}
       />
 

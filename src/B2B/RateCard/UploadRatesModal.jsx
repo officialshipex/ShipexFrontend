@@ -83,7 +83,7 @@ export default function UploadRatesModal({ isOpen, onClose, planId, planName, co
           <p className="text-[12px] text-gray-500">
             Only the zone prices (per kg, from zone to zone) are uploaded.{" "}
             <span className="font-[600] text-gray-700">Overhead charges are not changed</span> — set them on this screen with Edit.
-            A new rate card created by the upload starts with the standard overhead charges.
+            A new rate card created by the upload starts with the overhead charges uploaded for its courier provider (Overhead Excel), else the standard ones.
           </p>
 
           <div className="border rounded-lg p-3 space-y-2">
