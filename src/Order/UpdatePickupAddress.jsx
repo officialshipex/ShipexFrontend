@@ -81,7 +81,12 @@ const AddPickupAddress = ({ onClose, setRefresh, setPickupAddress, userId }) => 
                 console.error("Error fetching city and state:", error);
                 setCity("");
                 setState("");
+                Notification(`Pincode ${enteredPincode} was not found. Please check the pincode.`, "error");
             }
+        } else {
+            // city / state belong to a full pincode only
+            setCity("");
+            setState("");
         }
     };
 

@@ -66,7 +66,7 @@ const UpdateSenderAdd = ({ isOpen, onClose, onSave, PickupAddress, title }) => {
         }
       } catch (error) {
         console.error("Error fetching city/state for pincode:", error);
-        Notification("Failed to fetch city/state.","error");
+        Notification(`Pincode ${enteredPincode} was not found. Please check the pincode.`, "error");
         setFormData((prev) => ({ ...prev, city: "", state: "" }));
       }
     } else {
