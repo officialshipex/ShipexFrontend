@@ -6,10 +6,27 @@ const money = (v) => `₹${Number(v || 0).toFixed(2)}`;
 // Core rows always show; optional charges (handling, package handling, appointment, COD, green tax, min. LR billing
 // top-up) only when charged, so ₹0 lines don't look like double charges. Every charged line is listed, so the rows
 // add up to the total.
+// How the courier's chargeable weight was reached. Each rate card has its own volumetric divisor (e.g. 4500), so it
+// can differ from the order's standard (÷5000) applicable weight. Empty for rates from older backends.
+const b2bWeightRows = (w) => {
+  if (!w.volumetric_divisor) return [];
+  const kg = (v) => `${Number(v || 0)} kg`;
+  const rows = [
+    ["Dead Weight", kg(w.dead_weight), true],
+    [`Volumetric Weight (L×W×H ÷ ${w.volumetric_divisor})`, kg(w.volumetric_weight), true],
+  ];
+  const minW = Number(w.min_chargeable_weight || 0);
+  if (minW > 0 && Number(w.billable_weight || 0) === minW && minW > Math.max(Number(w.dead_weight || 0), Number(w.volumetric_weight || 0))) {
+    rows.push(["Minimum Chargeable Weight", kg(minW), true]);
+  }
+  return rows;
+};
+
 export const b2bBreakupRows = (w = {}) => {
   const rows = [
     // [label, value, always shown, amount]
     ["Zone", w.zone || "—", true],
+    ...b2bWeightRows(w),
     ["Chargeable Weight", `${w.billable_weight || 0} kg`, true],
     ["Freight / Kg", money(w.rate ?? 0), true],
     ["Freight Charges", money(w.freight), true],

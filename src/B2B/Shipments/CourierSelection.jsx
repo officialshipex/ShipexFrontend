@@ -342,9 +342,9 @@ const CarrierSelection = () => {
               </span>
             </div>
             <div className="mt-7 flex flex-col items-center">
-              <span className="text-gray-500 font-[600] text-[12px]">Applicable Weight</span>
+              <span className="text-gray-500 font-[600] text-[12px]">Applicable Weight (standard ÷5000)</span>
               <span className="text-[12px] font-[600] text-gray-700">{orderDetails?.B2BPackageDetails?.applicableWeight || ""}Kg</span>
-              {/* <span className="text-[11px] text-gray-400">(Dead Weight)</span> */}
+              <span className="text-[10px] text-gray-400 text-center">Each courier may use its own divisor — see its price breakup</span>
             </div>
           </div>
         </div>
