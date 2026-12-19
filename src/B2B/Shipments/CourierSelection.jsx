@@ -17,7 +17,7 @@ import Ekart from "../../assets/ekart.png"
 import ThreeDotLoader from "../../Loader";
 import { FaTruck, FaPlane, FaStar, FaInfoCircle } from "react-icons/fa";
 import Cookies from "js-cookie";
-import { b2bBreakupRows, b2bIfApplicable } from "../../utils/b2bPriceBreakup";
+import { b2bBreakupRows, b2bIfApplicable, B2B_VOLUMETRIC_DIVISOR } from "../../utils/b2bPriceBreakup";
 import { chargeableWeightKg, roundKg } from "../../utils/serviceWeight";
 import { money2 } from "../../utils/money";
 
@@ -342,9 +342,9 @@ const CarrierSelection = () => {
               </span>
             </div>
             <div className="mt-7 flex flex-col items-center">
-              <span className="text-gray-500 font-[600] text-[12px]">Applicable Weight (standard ÷5000)</span>
+              <span className="text-gray-500 font-[600] text-[12px]">Applicable Weight (÷{B2B_VOLUMETRIC_DIVISOR})</span>
               <span className="text-[12px] font-[600] text-gray-700">{orderDetails?.B2BPackageDetails?.applicableWeight || ""}Kg</span>
-              <span className="text-[10px] text-gray-400 text-center">Each courier may use its own divisor — see its price breakup</span>
+              <span className="text-[10px] text-gray-400 text-center">A courier may use its own divisor — see its price breakup</span>
             </div>
           </div>
         </div>

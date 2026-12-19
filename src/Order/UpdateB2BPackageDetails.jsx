@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { FiBox, FiTrash2 } from "react-icons/fi";
 import { Notification } from "../Notification";
+import { B2B_VOLUMETRIC_DIVISOR } from "../utils/b2bPriceBreakup";
 
 const UpdateB2BPackageDetails = ({ isOpen, onClose, onSave, initialPackages = [] }) => {
     const [packages, setPackages] = useState([]);
@@ -84,7 +85,7 @@ const UpdateB2BPackageDetails = ({ isOpen, onClose, onSave, initialPackages = []
 
     const totalVolumetricWeight = packages.reduce((sum, pkg) => {
         const vol =
-            ((pkg.length * pkg.width * pkg.height) / 5000 || 0) *
+            ((pkg.length * pkg.width * pkg.height) / B2B_VOLUMETRIC_DIVISOR || 0) *
             (parseFloat(pkg.noOfBox) || 0);
         return sum + vol;
     }, 0);

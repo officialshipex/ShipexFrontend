@@ -15,6 +15,7 @@ import TrackingDetailsSection from "./TrackingDetailsSection";
 import FreightDeductionSection from "./FreightDeductionSection";
 import EmployeeAuthModal from "../../employeeAuth/EmployeeAuthModal";
 import Loader from "../../Loader"
+import { B2B_VOLUMETRIC_DIVISOR } from "../../utils/b2bPriceBreakup";
 
 const ViewOrder = ({ isSidebarAdmin }) => {
   const [order, setOrder] = useState(null);
@@ -153,7 +154,7 @@ const ViewOrder = ({ isSidebarAdmin }) => {
         }, 0);
 
         const volumetricWeight = updatedPackageData.reduce((sum, pkg) => {
-          const vol = ((pkg.length * pkg.width * pkg.height) / 5000 || 0) * (parseFloat(pkg.noOfBox) || 0);
+          const vol = ((pkg.length * pkg.width * pkg.height) / B2B_VOLUMETRIC_DIVISOR || 0) * (parseFloat(pkg.noOfBox) || 0);
           return sum + vol;
         }, 0);
 

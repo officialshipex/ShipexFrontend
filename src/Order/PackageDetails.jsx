@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { FiBox, FiChevronDown, FiTrash2 } from "react-icons/fi";
 import { money2 } from "../utils/money";
+import { B2B_VOLUMETRIC_DIVISOR } from "../utils/b2bPriceBreakup";
 
 const PackageDetails = ({
   deadWeight,
@@ -103,7 +104,7 @@ const PackageDetails = ({
 
   const totalVolumetricWeightB2B = B2BPackageDetails.reduce((sum, pkg) => {
     const vol =
-      ((pkg.length * pkg.width * pkg.height) / 5000 || 0) *
+      ((pkg.length * pkg.width * pkg.height) / B2B_VOLUMETRIC_DIVISOR || 0) *
       (parseFloat(pkg.noOfBox) || 0);
     return sum + vol;
   }, 0);
