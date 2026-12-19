@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { Notification } from "../../Notification";
@@ -55,6 +55,10 @@ const CarrierSelection = () => {
   const [isAnyShipmentProcessing, setIsAnyShipmentProcessing] = useState(false);
   const [ratePopup, setRatePopup] = useState(null);
   const [popupPos, setPopupPos] = useState({ top: 0, left: 0, right: 0 });
+  // the hovered price's position: the popup's top is worked out from its MEASURED height (see the effect below)
+  const [popupAnchor, setPopupAnchor] = useState(null);
+  const [popupPlaced, setPopupPlaced] = useState(false);
+  const popupRef = useRef(null);
 
   const REACT_APP_BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -112,6 +116,7 @@ const CarrierSelection = () => {
       Notification(response?.data?.message || "Shipment created successfully", "success");
       navigate("/dashboard/b2b/order");
     } catch (error) {
+      if (sendToInvoice(error)) return;
       Notification(error.response?.data?.message || "Something went wrong", "error");
       // console.log("service error", error) only ever printed the AxiosError
       // itself — its .message is always the generic "Request failed with
@@ -123,6 +128,17 @@ const CarrierSelection = () => {
       setLoadingButtons((prev) => ({ ...prev, [courierServiceName]: false }));
       setIsAnyShipmentProcessing(false);
     }
+  };
+
+  // The backend refuses Ship Now / booking of a Cargo order without its invoice number + date — code
+  // INVOICE_REQUIRED. Like Shiprocket, take the seller straight to Edit Order to add it.
+  const sendToInvoice = (error) => {
+    const data = error?.response?.data;
+    if (data?.code !== "INVOICE_REQUIRED") return false;
+    Notification(data.message || "Add the invoice details before shipping this order.", "info");
+    const orderId = data.orderId || id;
+    navigate(`/dashboard/order/neworder?updateId=${orderId}${data.userId ? `&userId=${data.userId}` : ""}&needInvoice=1`);
+    return true;
   };
 
   const openRatePopup = (e, working) => {
@@ -143,11 +159,29 @@ const CarrierSelection = () => {
     }
 
     setPopupPos({ top, left });
+    setPopupAnchor({ top: rect.top, bottom: rect.bottom });
+    setPopupPlaced(false);
 
     setRatePopup(working);
   };
 
 
+
+  // Place the popup from its real height so it is always fully on screen: below the price when it fits, else above,
+  // else shifted to fit. (The guessed height left the bottom of the breakup cut off on the last services.)
+  useLayoutEffect(() => {
+    const el = popupRef.current;
+    if (!ratePopup || !popupAnchor || !el) return;
+    const GAP = 10;
+    const vh = window.innerHeight;
+    const h = Math.min(el.offsetHeight, vh - GAP * 2);
+    let top;
+    if (popupAnchor.bottom + GAP + h <= vh - GAP) top = popupAnchor.bottom + GAP;
+    else if (popupAnchor.top - GAP - h >= GAP) top = popupAnchor.top - GAP - h;
+    else top = Math.max(GAP, Math.min(popupAnchor.top - h / 2, vh - GAP - h));
+    setPopupPos((prev) => (prev.top === top ? prev : { ...prev, top }));
+    setPopupPlaced(true);
+  }, [ratePopup, popupAnchor]);
 
   const showRatePopup = (e, working) => {
     if (isTouchDevice()) return; // ❌ block hover on mobile
@@ -195,7 +229,9 @@ const CarrierSelection = () => {
         console.log("courier", response.data)
         setOrderDetails(response.data.order);
         setPlan(response.data.rates);
-      } catch (error) { } finally {
+      } catch (error) {
+        sendToInvoice(error);
+      } finally {
         setLoading(false);
       }
     };
@@ -522,8 +558,16 @@ const CarrierSelection = () => {
       </div>
       {ratePopup && (
         <div
+          ref={popupRef}
           className="rate-popup fixed z-[9999] bg-white border shadow-lg rounded-lg p-3 text-[12px]"
-          style={{ top: popupPos.top, left: popupPos.left, width: "280px" }}
+          style={{
+            top: popupPos.top,
+            left: popupPos.left,
+            width: "280px",
+            maxHeight: "calc(100vh - 20px)",
+            overflowY: "auto",
+            visibility: popupPlaced ? "visible" : "hidden",
+          }}
         >
           {b2bBreakupRows(ratePopup).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-3 py-[2px]">

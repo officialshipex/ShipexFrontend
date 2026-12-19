@@ -6,6 +6,8 @@ import Cookies from "js-cookie";
 import { FiCreditCard } from "react-icons/fi";
 import { Notification } from "../Notification";
 import OtherDetails from "./OtherDetails";
+import InvoiceDetails from "./InvoiceDetails";
+import { invoiceNumberError, invoiceDateError, invoiceFileError, uploadInvoiceDoc } from "../utils/sellerInvoice";
 
 // money helpers: everything is kept to exact paise
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -43,6 +45,20 @@ const PaymentDetails = ({ packageData, initialData, userId, updateId }) => {
     gstin: "",
     ewaybill: "",
   });
+  // Cargo only: the seller's invoice (number + date required, copy optional)
+  const [invoice, setInvoice] = useState({ number: "", date: "", file: null });
+  const [savedInvoiceDoc, setSavedInvoiceDoc] = useState("");
+  // sent here from Ship Now: this Cargo order cannot be booked until it has its invoice number + date
+  const needInvoice = !!updateId && new URLSearchParams(window.location.search).get("needInvoice") === "1";
+
+  useEffect(() => {
+    // the invoice belongs to this shipment: kept when editing, never copied into a clone
+    const si = (initialData?.data || initialData)?.sellerInvoice;
+    if (updateId && si) {
+      setInvoice({ number: si.number || "", date: si.date || "", file: null });
+      setSavedInvoiceDoc(si.docKey ? si.docName || "invoice" : "");
+    }
+  }, [initialData, updateId]);
 
   useEffect(() => {
     if (initialData) {
@@ -276,6 +292,16 @@ const PaymentDetails = ({ packageData, initialData, userId, updateId }) => {
       }
     }
 
+    const isCargo = orderData.orderType === "B2B";
+    if (isCargo) {
+      const invoiceProblem = invoiceNumberError(invoice.number) || invoiceDateError(invoice.date) || invoiceFileError(invoice.file);
+      if (invoiceProblem) {
+        Notification(invoiceProblem, "info");
+        setIsSubmitting(false);
+        return;
+      }
+    }
+
     if (totalAmount >= 50000 && otherDetails.ewaybill === "") {
       Notification("GST E-Waybill number is required", "info");
       setIsSubmitting(false);
@@ -345,6 +371,8 @@ const PaymentDetails = ({ packageData, initialData, userId, updateId }) => {
       clientOrderId: (orderData.otherDetails.customerOrderId || "").trim(),
       orderType: orderData.orderType,
       rovType: orderData.rovType,
+      // Cargo: the seller's invoice (value = the order total)
+      ...(isCargo ? { sellerInvoice: { number: invoice.number.trim(), date: invoice.date } } : {}),
       B2BPackageDetails: {
         applicableWeight: orderData.finalApplicableWeight,
         volumetricWeight: orderData.finalVolumetricWeight,
@@ -365,6 +393,7 @@ const PaymentDetails = ({ packageData, initialData, userId, updateId }) => {
       // B2B orders go back to the B2B list (always went to B2C before)
       const ordersListPath = orderData.orderType === "B2B" ? "/dashboard/b2b/order" : "/dashboard/b2c/order";
 
+      let savedId = "";
       if (updateId) {
         // Update existing order
         await axios.put(
@@ -376,18 +405,34 @@ const PaymentDetails = ({ packageData, initialData, userId, updateId }) => {
             },
           }
         );
-        Notification("Order updated successfully", "success");
-        navigate(ordersListPath);
+        savedId = String(updateId);
       } else {
         // Create new order
-        await axios.post(`${REACT_APP_BACKEND_URL}/order/neworder`, data, {
+        const res = await axios.post(`${REACT_APP_BACKEND_URL}/order/neworder`, data, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
         });
-        Notification("Order created successfully", "success");
-        navigate(ordersListPath);
+        savedId = String(res.data?.shipment?._id || "");
       }
+      // Cargo: the invoice copy, once the order exists. The order is saved even if this upload fails.
+      let uploadFailed = "";
+      if (isCargo && invoice.file && savedId) {
+        try {
+          await uploadInvoiceDoc(savedId, invoice.file);
+        } catch (upErr) {
+          uploadFailed = upErr?.response?.data?.message || "please try again";
+        }
+      }
+      if (uploadFailed) {
+        Notification(`Order ${updateId ? "updated" : "created"}, but the invoice copy was not uploaded (${uploadFailed}). Edit the order to upload it.`, "error");
+      } else {
+        Notification(
+          needInvoice ? "Invoice details saved. You can ship this order now." : updateId ? "Order updated successfully" : "Order created successfully",
+          "success"
+        );
+      }
+      navigate(ordersListPath);
     } catch (error) {
       console.log("error", error.response);
       Notification(
@@ -513,6 +558,16 @@ const PaymentDetails = ({ packageData, initialData, userId, updateId }) => {
 
         {/* Finalize Order */}
       </div>
+      {allData?.orderType === "B2B" && (
+        <InvoiceDetails
+          amount={totalAmount}
+          invoice={invoice}
+          setInvoice={setInvoice}
+          savedDocName={savedInvoiceDoc}
+          orderId={updateId}
+          needInvoice={needInvoice}
+        />
+      )}
       <OtherDetails
         amount={totalAmount}
         otherDetails={otherDetails}
