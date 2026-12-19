@@ -236,7 +236,11 @@ export const handleLabel = async (id) => {
 export const handleB2BLabel = async (id) => {
   try {
     const response = await fetch(toTenantUrl(`${REACT_APP_BACKEND_URL}/b2b/generate-label/${id}`), { headers: devTenantHeaders() });
-    if (!response.ok) throw new Error(await response.text());
+    if (!response.ok) {
+      // e.g. the AWB is still being generated: show the backend's reason
+      const body = await response.json().catch(() => ({}));
+      throw Object.assign(new Error(body.message || 'Failed to download label'), { userMessage: body.message });
+    }
     const blob = await response.blob();
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -247,7 +251,7 @@ export const handleB2BLabel = async (id) => {
     a.remove();
   } catch (error) {
     console.error("Error downloading B2B label:", error);
-    Notification("Failed to download label. Please try again.", "error");
+    Notification(error.userMessage || "Failed to download label. Please try again.", "error");
   }
 };
 

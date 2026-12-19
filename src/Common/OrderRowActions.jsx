@@ -92,9 +92,12 @@ const OrderRowActions = ({
     const showCancel = ["Ready To Ship"].includes(order.status);
     const cancelLabel = isNewOrder ? "Delete Order" : "Cancel Order";
     const restrictedForManifest = ["new", "Cancelled"];
-    const showDownloadManifest = !restrictedForManifest.includes(order.status);
+    // A booked Cargo shipment gets its AWB a little after booking: until then its label / invoice / manifest would
+    // carry no shipment details (the backend refuses them too), so they are not offered.
+    const awbPending = isB2B && !["new", "processing", "Cancelled"].includes(order.status) && !order.awb_number;
+    const showDownloadManifest = !restrictedForManifest.includes(order.status) && !awbPending;
     const restrictedForLabel = ["new",  "Cancelled"];
-    const showDownloadLabel = !restrictedForLabel.includes(order.status);
+    const showDownloadLabel = !restrictedForLabel.includes(order.status) && !awbPending;
 
     // Calculate position whenever we open
     useLayoutEffect(() => {
@@ -178,6 +181,12 @@ const OrderRowActions = ({
                                         </li>
                                     )}
 
+                                    {awbPending && (
+                                        <li className="px-3 py-2 text-amber-700 bg-amber-50 leading-snug cursor-default">
+                                            AWB is being generated. Label, invoice and manifest will be available in a few minutes.
+                                        </li>
+                                    )}
+
                                     {/* Label logic */}
                                     {showDownloadLabel && (
                                         isAmazonAtsOrder(order) && order.label ? (
@@ -223,7 +232,7 @@ const OrderRowActions = ({
                                     )}
 
                                     {/* Invoice logic */}
-                                    <li
+                                    {!awbPending && <li
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             if (handleInvoice) handleInvoice(order._id);
@@ -232,7 +241,7 @@ const OrderRowActions = ({
                                         className="px-3 py-2 text-gray-700 hover:bg-brand-secondary/8 cursor-pointer transition-colors"
                                     >
                                         Download Invoice
-                                    </li>
+                                    </li>}
 
                                     {/* Manifest logic */}
                                     {showDownloadManifest && (
